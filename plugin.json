@@ -227,11 +227,11 @@
     ]
   },
   "branding": {
-    "name": "Nosy Parker",
-    "wordmark": "[NOSY//PARKER]",
-    "color": "#9333ea",
-    "background": "#0d0d15",
-    "accent": "#ec4899",
+    "name": "Creative Search",
+    "wordmark": "[DEEP//SEARCH]",
+    "color": "#fbbf24",
+    "background": "#090514",
+    "accent": "#c084fc",
     "badge": "Deep Research"
   }
 }

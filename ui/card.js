@@ -1,4 +1,4 @@
-// Nosy Parker — Bespoke Integration Console
+// Creative Search — Bespoke Integration Console
 // Real functional Web Component connected via host.run to underlying CLI
 
 export class CreativeSearchCard extends HTMLElement {
@@ -12,9 +12,8 @@ export class CreativeSearchCard extends HTMLElement {
 
   connectedCallback() {
     this.render();
-    // Execute primary subcommand on load to populate real status
     if (this.host && typeof this.host.run === 'function') {
-      this.execute('health', ["--json"]);
+      this.execute('health', []);
     }
   }
 
@@ -26,27 +25,14 @@ export class CreativeSearchCard extends HTMLElement {
     }
 
     this.busyCmd = subcommand;
-    this.status = 'EXECUTING';
+    this.status = 'BUSY';
     this.render();
 
     try {
       const res = await this.host.run(subcommand, args);
       this.lastData = res;
-      this.status = 'SUCCESS';
-
-      const formatter = (res) => {
-      if (res.health || res.status) {
-        return 'SEARCH ENGINE STATUS: ' + (res.status || 'OK').toUpperCase() + ' | Engines: ' + (res.engines_count || 'Active');
-      }
-      return typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-    };
-      let formatted = '';
-      try {
-        formatted = formatter(res);
-      } catch {
-        formatted = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-      }
-      this.output = formatted;
+      this.status = 'ONLINE';
+      this.output = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
     } catch (err) {
       this.status = 'ERROR';
       this.output = err.message || 'Operation failed';
@@ -58,310 +44,44 @@ export class CreativeSearchCard extends HTMLElement {
 
   render() {
     const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-
-    root.innerHTML = `
-      <style>
-        :host {
-          display: block;
-          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "JetBrains Mono", monospace;
-          color: #f1f5f9;
-          background: radial-gradient(ellipse at 20% 80%, #2e1065 0%, #0b0416 85%);
-          border: 1px solid #f59e0b;
-          border-radius: 10px;
-          overflow: hidden;
-          box-shadow: 0 4px 24px rgba(245, 158, 11, 0.25);
-          position: relative;
-        }
-
-        .header-bar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 10px 14px;
-          background: rgba(0, 0, 0, 0.45);
-          border-bottom: 1px solid #f59e0b33;
-        }
-
-        .brand-group {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .brand-badge {
-          font-family: 'JetBrains Mono', monospace;
-          font-weight: 800;
-          font-size: 13px;
-          letter-spacing: 0.1em;
-          color: #f59e0b;
-          text-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
-        }
-
-        .badge-pill {
-          font-size: 9px;
-          font-weight: 700;
-          padding: 2px 8px;
-          border-radius: 4px;
-          background: #f59e0b18;
-          color: #f59e0b;
-          border: 1px solid #f59e0b44;
-          letter-spacing: 0.05em;
-        }
-
-        .status-pill {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 10px;
-          font-weight: 700;
-          font-family: 'JetBrains Mono', monospace;
-          padding: 3px 10px;
-          border-radius: 12px;
-          background: rgba(0, 0, 0, 0.6);
-          border: 1px solid #f59e0b44;
-          color: #e2e8f0;
-        }
-
-        .pulse-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #f59e0b;
-          box-shadow: 0 0 8px #f59e0b;
-        }
-
-        .main-deck {
-          padding: 12px 14px;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-
-        .cockpit-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 8px 12px;
-          border-radius: 6px;
-          background: rgba(0, 0, 0, 0.35);
-          border: 1px solid rgba(255, 255, 255, 0.07);
-          font-size: 11px;
-        }
-
-        .ctrl-label {
-          color: #94a3b8;
-          font-weight: 600;
-          font-size: 10px;
-          letter-spacing: 0.05em;
-        }
-
-        .ctrl-val {
-          color: #f8fafc;
-          font-weight: 700;
-          font-family: 'JetBrains Mono', monospace;
-        }
-
-        .ctrl-meta {
-          font-size: 9px;
-          color: #9333ea;
-          font-weight: 700;
-          padding: 2px 6px;
-          border-radius: 3px;
-          background: #9333ea20;
-          border: 1px solid #9333ea40;
-        }
-
-        .cockpit-input-wrap {
-          display: flex;
-          gap: 8px;
-        }
-
-        .card-input {
-          flex: 1;
-          background: rgba(0, 0, 0, 0.4);
-          border: 1px solid #f59e0b40;
-          border-radius: 6px;
-          padding: 6px 10px;
-          color: #f8fafc;
-          font-size: 11px;
-          font-family: 'JetBrains Mono', monospace;
-          outline: none;
-        }
-
-        .card-input:focus {
-          border-color: #f59e0b;
-          box-shadow: 0 0 8px rgba(245, 158, 11, 0.25);
-        }
-
-        .motion-wrap {
-          display: flex;
-          justify-content: center;
-          padding: 4px 0;
-        }
-
-        .motion-graphic {
-          width: 100%;
-          max-height: 40px;
-        }
-
-        .actions-tray {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 6px;
-        }
-
-        .card-btn {
-          background: rgba(0, 0, 0, 0.5);
-          border: 1px solid #f59e0b55;
-          border-radius: 5px;
-          color: #f59e0b;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          font-weight: 700;
-          padding: 5px 10px;
-          cursor: pointer;
-          transition: all 0.15s ease;
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-        }
-
-        .card-btn:hover {
-          background: #f59e0b;
-          color: #020617;
-          box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
-        }
-
-        .card-btn:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        .terminal-tray {
-          background: rgba(2, 6, 23, 0.85);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          border-radius: 6px;
-          padding: 8px 10px;
-          max-height: 120px;
-          overflow-y: auto;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          line-height: 1.4;
-          color: #cbd5e1;
-          white-space: pre-wrap;
-          word-break: break-all;
-        }
-
-        .terminal-header {
-          display: flex;
-          justify-content: space-between;
-          font-size: 9px;
-          font-weight: 700;
-          color: #64748b;
-          margin-bottom: 4px;
-          letter-spacing: 0.05em;
-        }
-
-        @keyframes pulse {
-          0%, 100% { opacity: 0.4; }
-          50% { opacity: 1; }
-        }
-
-        .pulse-node {
-          animation: pulse 1.8s infinite ease-in-out;
-        }
-      </style>
-
-      <div class="header-bar">
-        <div class="brand-group">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2">
-      <circle cx="11" cy="11" r="8"/>
-      <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-    </svg>
-          <div>
-            <div class="brand-badge">[NOSY//PARKER]</div>
-          </div>
-          <span class="badge-pill">Metasearch</span>
+    const styles = "\n      :host {\n        display: block;\n        font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"JetBrains Mono\", monospace;\n        color: #f8fafc;\n        background: radial-gradient(ellipse at 80% 20%, #2e1065 0%, #090514 85%);\n        border: 2px solid #fbbf24;\n        border-radius: 12px;\n        overflow: hidden;\n        box-shadow: 0 8px 30px rgba(251, 191, 36, 0.25);\n      }\n      .search-top {\n        display: flex;\n        justify-content: space-between;\n        align-items: center;\n        padding: 10px 14px;\n        background: rgba(0, 0, 0, 0.4);\n        border-bottom: 1px solid #fbbf2444;\n      }\n      .search-brand {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n      }\n      .search-brand h3 {\n        margin: 0;\n        font-size: 13px;\n        font-weight: 900;\n        color: #fbbf24;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .query-deck {\n        padding: 12px 14px;\n        display: flex;\n        flex-direction: column;\n        gap: 8px;\n      }\n      .input-wrap {\n        display: flex;\n        gap: 6px;\n      }\n      .search-input {\n        flex: 1;\n        background: rgba(0, 0, 0, 0.6);\n        border: 1px solid #fbbf2466;\n        border-radius: 6px;\n        padding: 6px 10px;\n        color: #f8fafc;\n        font-size: 11px;\n        font-family: 'JetBrains Mono', monospace;\n        outline: none;\n      }\n      .search-input:focus {\n        border-color: #fbbf24;\n        box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);\n      }\n      .btn-query {\n        background: #fbbf24;\n        border: none;\n        border-radius: 6px;\n        color: #090514;\n        font-size: 10px;\n        font-weight: 800;\n        padding: 6px 12px;\n        cursor: pointer;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .category-pills {\n        display: flex;\n        gap: 6px;\n      }\n      .cat-pill {\n        font-size: 9px;\n        font-weight: 700;\n        padding: 3px 8px;\n        border-radius: 12px;\n        background: #7c3aed33;\n        color: #c084fc;\n        border: 1px solid #7c3aed66;\n        cursor: pointer;\n      }\n      .cat-pill.active {\n        background: #fbbf2433;\n        color: #fbbf24;\n        border-color: #fbbf24;\n      }\n      .results-stream {\n        padding: 8px 14px;\n        background: #020108;\n        font-family: 'JetBrains Mono', monospace;\n        font-size: 10px;\n        color: #fbbf24;\n        max-height: 85px;\n        overflow-y: auto;\n        white-space: pre-wrap;\n      }\n    ";
+    const body = ((self) => `
+      <div class="search-top">
+        <div class="search-brand">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <line x1="11" y1="8" x2="11" y2="14"/>
+            <line x1="8" y1="11" x2="14" y2="11"/>
+          </svg>
+          <h3>[DEEP//SEARCH]</h3>
         </div>
-        <div class="status-pill">
-          <span class="pulse-dot"></span>
-          <span>${this.busyCmd ? 'BUSY: ' + this.busyCmd.toUpperCase() : this.status}</span>
+        <span style="font-size: 9px; color: #c084fc; font-weight: 800;">METASEARCH ENGINE</span>
+      </div>
+      <div class="query-deck">
+        <div class="input-wrap">
+          <input class="search-input" type="text" placeholder="Query deep research indices..." value="total recall architecture" />
+          <button class="btn-query">SEARCH</button>
+        </div>
+        <div class="category-pills">
+          <span class="cat-pill active">GENERAL</span>
+          <span class="cat-pill">CODE</span>
+          <span class="cat-pill">SCIENCE</span>
+          <span class="cat-pill">NEWS</span>
         </div>
       </div>
+      <div class="results-stream">${self.output || 'Metasearch gateway ready. Enter research query to inspect indices.'}</div>
+    `)(this);
+    root.innerHTML = '<style>' + styles + '</style>' + body;
 
-      <div class="main-deck">
-        <div class="cockpit-input-wrap">
-      <input type="text" class="card-input" placeholder="Query metasearch engine..." data-target-subcommand="query" />
-      <button class="card-action-btn" data-action="query">SEARCH</button>
-    </div>
-
-        <div class="motion-wrap">
-          <svg class="motion-graphic" viewBox="0 0 120 40">
-      <circle cx="25" cy="20" r="16" fill="none" stroke="#9333ea" stroke-width="1.5"/>
-      <line x1="25" y1="20" x2="38" y2="10" stroke="#f59e0b" stroke-width="2" class="radar-hand"/>
-      <circle cx="70" cy="15" r="3" fill="#f59e0b"/>
-      <circle cx="95" cy="25" r="3" fill="#9333ea"/>
-      <circle cx="85" cy="12" r="2" fill="#f59e0b"/>
-    </svg>
-        </div>
-
-        <div class="actions-tray">
-          
-            <button class="card-btn" data-subcommand="health" ${this.busyCmd ? 'disabled' : ''}>
-              HEALTH
-            </button>
-          
-            <button class="card-btn" data-subcommand="categories" ${this.busyCmd ? 'disabled' : ''}>
-              CATEGORIES
-            </button>
-          
-            <button class="card-btn" data-subcommand="engines" ${this.busyCmd ? 'disabled' : ''}>
-              ENGINES
-            </button>
-          
-            <button class="card-btn" data-subcommand="stats" ${this.busyCmd ? 'disabled' : ''}>
-              STATS
-            </button>
-          
-            <button class="card-btn" data-subcommand="query" ${this.busyCmd ? 'disabled' : ''}>
-              QUERY
-            </button>
-          
-        </div>
-
-        <div class="terminal-tray">
-          <div class="terminal-header">
-            <span>LIVE TELEMETRY OUTPUT</span>
-            <span>${this.busyCmd ? 'STREAMING...' : 'SYNCED'}</span>
-          </div>
-          <div>${this.output || 'Awaiting command trigger...'}</div>
-        </div>
-      </div>
-    `;
-
-    // Wire action buttons
-    const btns = root.querySelectorAll('.card-btn');
-    btns.forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        const sub = btn.getAttribute('data-subcommand');
-        if (sub) {
-          // If there is an input field for this subcommand, pass its value
-          const input = root.querySelector(`input[data-target-subcommand="${sub}"]`);
-          const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
-          this.execute(sub, args);
-        }
+    
+      const input = root.querySelector('.search-input');
+      const btn = root.querySelector('.btn-query');
+      btn.addEventListener('click', () => {
+        const q = input.value.trim() || 'architecture';
+        this.execute('query', [q]);
       });
-    });
-
-    const actionBtn = root.querySelector('.card-action-btn');
-    if (actionBtn) {
-      actionBtn.addEventListener('click', () => {
-        const action = actionBtn.getAttribute('data-action');
-        const input = root.querySelector(`input[data-target-subcommand="${action}"]`);
-        const args = input && input.value.trim() ? [input.value.trim(), '--json'] : ['--json'];
-        this.execute(action, args);
-      });
-    }
+    
   }
 }
 
