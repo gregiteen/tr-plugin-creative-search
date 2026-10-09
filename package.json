@@ -1,0 +1,15 @@
+{
+  "name": "tr-plugin-creative-search",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SearXNG-powered creative metasearch with categories, deep research, TR memory integration, engine stats, and health monitoring.",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "total-recall-brain": "^3.35.0",
+    "vitest": "^4.1.10"
+  },
+  "license": "MIT"
+}
