@@ -120,7 +120,7 @@ export async function run(argv) {
 
       if (results.length === 0) { console.log('No results found.'); return; }
 
-      console.log(`\n🔍 Creative Search — "${searchQuery}"\n`);
+      console.log(`\n Creative Search — "${searchQuery}"\n`);
       console.log(`   Categories: ${categories}`);
       console.log(`   Results: ${results.length}${unresponsive.length ? ` (unresponsive engines: ${unresponsive.join(', ')})` : ''}\n`);
       results.forEach((r, i) => printResult(r, i + 1));
@@ -132,7 +132,7 @@ export async function run(argv) {
       // Positional: categories <cat1,cat2,...> <query>
       // If only one argument or first arg doesn't contain comma, list available categories
       if (args.length === 0 || args[0] === 'list') {
-        console.log('\n📂 Available Search Categories\n');
+        console.log('\n Available Search Categories\n');
         console.log('  general      — Web search across all enabled engines');
         console.log('  science      — arxiv, pubmed, semantic_scholar, crossref, springer, core');
         console.log('  news         — bing news, google news, hackernews, reuters, brave news');
@@ -156,7 +156,7 @@ export async function run(argv) {
 
       if (results.length === 0) { console.log('No results found.'); return; }
 
-      console.log(`\n🔍 Creative Search — "${query}" in [${cats}]\n`);
+      console.log(`\n Creative Search — "${query}" in [${cats}]\n`);
       console.log(`   Results: ${results.length}${unresponsive.length ? ` (unresponsive: ${unresponsive.join(', ')})` : ''}\n`);
 
       // Group results by engine
@@ -185,7 +185,7 @@ export async function run(argv) {
       const topic = args.join(' ');
       if (!topic) { console.error('Usage: total-recall csearch deep <research topic>'); process.exitCode = 1; return; }
 
-      console.log(`\n🧠 Deep Research: "${topic}"`);
+      console.log(`\n Deep Research: "${topic}"`);
       console.log('   Phase 1: Initial search across science, general, and news categories...\n');
 
       // Phase 1: Multi-category search
@@ -257,7 +257,7 @@ export async function run(argv) {
       ].join('\n');
 
       console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-      console.log(`📋 Research Summary\n`);
+      console.log(` Research Summary\n`);
       console.log(`  Query: "${topic}"`);
       console.log(`  Sources: ${all.length}`);
       console.log(`  Engines: ${[...new Set(all.map(r => r.engine).filter(Boolean))].join(', ') || 'unknown'}`);
@@ -290,7 +290,7 @@ export async function run(argv) {
       const title = `Creative Search: ${query}`;
       const tags = `csearch,${slug}`;
 
-      console.log(`\n🔍 Creative Search — saving to Total Recall memory\n`);
+      console.log(`\n Creative Search — saving to Total Recall memory\n`);
       console.log(`   Query: "${query}"`);
       console.log(`   Results: ${results.length}`);
       console.log(`   Category: fact`);
@@ -298,13 +298,13 @@ export async function run(argv) {
 
       const result = await rememberToTR('fact', title, body, tags);
 
-      if (result.includes('✅') || result.includes('created')) {
-        console.log(`✅ Saved ${results.length} results to TR memory.`);
+      if (result.includes('') || result.includes('created')) {
+        console.log(` Saved ${results.length} results to TR memory.`);
         console.log(`   Search with: total-recall recall "${query}"`);
       } else {
-        console.log(`⚠️  Save result: ${result.slice(0, 200)}`);
+        console.log(`  Save result: ${result.slice(0, 200)}`);
         // Display results anyway even if save fails
-        console.log(`\n📋 Results (not saved):\n`);
+        console.log(`\n Results (not saved):\n`);
         results.slice(0, 10).forEach((r, i) => printResult(r, i + 1));
       }
 
@@ -313,7 +313,7 @@ export async function run(argv) {
 
     // ── stats ──
     case 'stats': {
-      console.log('\n📊 Creative Search — Engine Statistics\n');
+      console.log('\n Creative Search — Engine Statistics\n');
 
       const testQueries = [
         { category: 'general', query: 'technology', label: 'General Web' },
@@ -349,7 +349,7 @@ export async function run(argv) {
 
       // Report
       console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-      console.log(`📊 Engine Performance Summary\n`);
+      console.log(` Engine Performance Summary\n`);
       const sorted = Object.entries(engineStats).sort((a, b) => (b[1].hits) - (a[1].hits));
       console.log(`  ${'Engine'.padEnd(25)} ${'Hits'.padEnd(6)} ${'Avg ms'.padEnd(8)} Categories`);
       console.log(`  ${''.padEnd(25, '─')} ${''.padEnd(6, '─')} ${''.padEnd(8, '─')} ──────────`);
@@ -370,16 +370,16 @@ export async function run(argv) {
         for (const e of r.engines || []) engines.add(e);
       }
 
-      console.log(`\n✅ SearXNG is healthy (${ms}ms)\n`);
+      console.log(`\n SearXNG is healthy (${ms}ms)\n`);
       console.log(`   Results:  ${results.length}`);
       console.log(`   Engines:  ${engines.size > 0 ? [...engines].join(', ') : 'unknown'}`);
-      if (unresponsive.length > 0) console.log(`   ⚠️  Unresponsive engines: ${unresponsive.join(', ')}`);
+      if (unresponsive.length > 0) console.log(`     Unresponsive engines: ${unresponsive.join(', ')}`);
       return { data: { ok: true, ms, results: results.length, engines: [...engines], unresponsive } };
     }
 
     // ── engines ──
     case 'engines': {
-      console.log('🔍 Active engines (inferred from multi-category search):\n');
+      console.log(' Active engines (inferred from multi-category search):\n');
       const cats = ['general', 'science', 'news', 'it', 'images'];
       const allEngines = new Set();
       for (const cat of cats) {
@@ -389,13 +389,13 @@ export async function run(argv) {
         }
       }
       const sorted = [...allEngines].sort();
-      for (const e of sorted) console.log(`  ✅ ${e}`);
+      for (const e of sorted) console.log(`   ${e}`);
       console.log(`\n   Total: ${sorted.length} engines across ${cats.length} categories`);
       return { data: { engines: sorted, count: sorted.length } };
     }
 
     default:
-      console.log(`\n🔍 Creative Search — Total Recall Plugin\n`);
+      console.log(`\n Creative Search — Total Recall Plugin\n`);
       console.log('Usage:  total-recall csearch <subcommand> [args]\n');
       console.log('  query [--categories <cats>] <terms>');
       console.log('                           Search via SearXNG (default: general)');

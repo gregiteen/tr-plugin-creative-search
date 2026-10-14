@@ -197,7 +197,7 @@ template.innerHTML = `
       <div class="stat-label">Categories</div>
     </div>
     <div class="stat-card">
-      <div class="stat-value" id="healthIndicator">✓</div>
+      <div class="stat-value" id="healthIndicator"></div>
       <div class="stat-label">SearXNG Health</div>
     </div>
   </div>
@@ -280,13 +280,13 @@ export class CSearchMain extends HTMLElement {
       if (res.ok) {
         const data = await res.json();
         const engineCount = new Set((data.results || []).flatMap(result => result.engines || (result.engine ? [result.engine] : []))).size;
-        indicator.textContent = engineCount > 0 ? `${engineCount} engines` : '✓ Online';
+        indicator.textContent = engineCount > 0 ? `${engineCount} engines` : ' Online';
         this.shadowRoot.getElementById('engineCount').textContent = engineCount || '—';
       } else {
-        indicator.textContent = '⚠ Error';
+        indicator.textContent = ' Error';
       }
     } catch {
-      indicator.textContent = '⚠ Offline';
+      indicator.textContent = ' Offline';
     }
   }
 

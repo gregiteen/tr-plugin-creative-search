@@ -1,9 +1,9 @@
 {
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "creative-search",
-  "name": "Nosy Parker",
+  "name": "Metasearch",
   "version": "2.1.0",
-  "description": "SearXNG-powered creative metasearch with categories, deep research, TR memory integration, engine stats, and health monitoring.",
+  "description": "SearXNG-powered creative metasearch with categories, deep research, and memory integration.",
   "author": "Total Recall",
   "license": "MIT",
   "use_cases": [
@@ -18,35 +18,43 @@
     "subcommands": [
       {
         "name": "config",
-        "description": "Validated instance settings in SSSS"
+        "description": "Validated instance settings in SSSS",
+        "effect": "write"
       },
       {
         "name": "query",
-        "description": "Search for terms"
+        "description": "Search for terms",
+        "effect": "read"
       },
       {
         "name": "health",
-        "description": "Check SearXNG health"
+        "description": "Check SearXNG health",
+        "effect": "read"
       },
       {
         "name": "engines",
-        "description": "List active engines"
+        "description": "List active engines",
+        "effect": "read"
       },
       {
         "name": "categories",
-        "description": "Search with category filter"
+        "description": "Search with category filter",
+        "effect": "read"
       },
       {
         "name": "deep",
-        "description": "Multi-step deep research"
+        "description": "Multi-step deep research",
+        "effect": "read"
       },
       {
         "name": "remember",
-        "description": "Search and save to TR memory"
+        "description": "Search and save to TR memory",
+        "effect": "write"
       },
       {
         "name": "stats",
-        "description": "Engine health stats"
+        "description": "Engine health stats",
+        "effect": "read"
       }
     ]
   },
@@ -149,7 +157,7 @@
         "kind": "card",
         "tag": "tr-creative-search-card",
         "module": "ui/card.js",
-        "description": "Creative Search Card Face"
+        "description": "Scout Card Face"
       }
     ]
   },
@@ -165,41 +173,19 @@
     "quick_actions": [
       {
         "subcommand": "config",
-        "label": "CONFIG",
-        "icon": "⚙️"
+        "label": "CONFIG"
       },
       {
         "subcommand": "query",
-        "label": "QUERY",
-        "icon": "⚙️"
+        "label": "QUERY"
       },
       {
         "subcommand": "health",
-        "label": "HEALTH",
-        "icon": "⚙️"
+        "label": "HEALTH"
       },
       {
         "subcommand": "engines",
-        "label": "ENGINES",
-        "icon": "⚙️"
-      }
-    ],
-    "metrics": [
-      {
-        "label": "KBPS",
-        "value": "320"
-      },
-      {
-        "label": "VER",
-        "value": "v2.1.0"
-      },
-      {
-        "label": "CH",
-        "value": "STEREO"
-      },
-      {
-        "label": "STATUS",
-        "value": "ONLINE"
+        "label": "ENGINES"
       }
     ]
   },
@@ -227,11 +213,13 @@
     ]
   },
   "branding": {
-    "name": "Creative Search",
-    "wordmark": "[DEEP//SEARCH]",
-    "color": "#fbbf24",
-    "background": "#090514",
-    "accent": "#c084fc",
-    "badge": "Deep Research"
+    "name": "Metasearch",
+    "color": "#14b8a6",
+    "badge": "Metasearch",
+    "font": "space-grotesk"
+  },
+  "status": {
+    "command": "health",
+    "refresh_seconds": 60
   }
 }

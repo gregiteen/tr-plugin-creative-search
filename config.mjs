@@ -72,7 +72,7 @@ export async function run(argv) {
   switch (sub) {
     case 'show': {
       const c = await loadConfig();
-      console.log('\n⚙️  Creative Search — Configuration\n');
+      console.log('\n  Creative Search — Configuration\n');
       for (const [k, v] of Object.entries(c)) {
         const desc = CATEGORY_DESCRIPTIONS[k];
         console.log(`  ${k}: ${JSON.stringify(v)}`);
@@ -111,12 +111,12 @@ export async function run(argv) {
         c[key] = value;
       }
       await saveConfig(c);
-      console.log(`✅ Set ${key} = ${JSON.stringify(c[key])}`);
+      console.log(` Set ${key} = ${JSON.stringify(c[key])}`);
       return { data: { [key]: c[key] } };
     }
     case 'reset':
       await saveConfig({ ...DEFAULTS });
-      console.log('✅ Config reset to defaults');
+      console.log(' Config reset to defaults');
       return { data: { ...DEFAULTS } };
     default:
       console.log('Usage: total-recall csearch-config show|set <key> <value>|reset');

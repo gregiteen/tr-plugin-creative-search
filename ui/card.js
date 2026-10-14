@@ -1,90 +1,324 @@
-// Creative Search — Bespoke Integration Console
-// Real functional Web Component connected via host.run to underlying CLI
+/**
+ * Metasearch — SearXNG Metasearch & Multi-Category Deep Research
+ * Bespoke Animated Web Component Card Face with Live Metasearch Radar Sweeper.
+ *
+ * Zero emojis, authentic commercial brand identity, touch-first ergonomics (>=44px).
+ */
 
-export class CreativeSearchCard extends HTMLElement {
+export class MetasearchMetasearchCard extends HTMLElement {
   constructor() {
     super();
-    this.status = 'READY';
-    this.output = '';
-    this.busyCmd = null;
-    this.lastData = null;
+    this.executing = false;
   }
 
   connectedCallback() {
+    this.attachShadow({ mode: 'open' });
     this.render();
-    if (this.host && typeof this.host.run === 'function') {
-      this.execute('health', []);
+    this.initRadarAnimation();
+  }
+
+  async execute(action, args = []) {
+    const out = this.shadowRoot.querySelector('#card-out');
+    const actionLabel = action.toUpperCase();
+    if (out) out.textContent = `[FIELDSCOUT] Dispatching ${actionLabel}...`;
+    this.executing = true;
+
+    try {
+      const res = await this.host.run(action, args);
+      let text = '';
+      if (typeof res === 'object') {
+        text = res.output || JSON.stringify(res, null, 2);
+      } else {
+        text = String(res);
+      }
+      if (out) out.textContent = text.trim();
+    } catch (err) {
+      if (out) out.textContent = `[SEARCH ERROR] ${err.message}`;
+    } finally {
+      this.executing = false;
     }
   }
 
-  async execute(subcommand, args = []) {
-    if (!this.host) {
-      this.output = 'Host interface unavailable in current context';
-      this.render();
-      return;
-    }
+  initRadarAnimation() {
+    const canvas = this.shadowRoot.querySelector('#radar-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
 
-    this.busyCmd = subcommand;
-    this.status = 'BUSY';
-    this.render();
+    let angle = 0;
+    const draw = () => {
+      if (!this.isConnected) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    try {
-      const res = await this.host.run(subcommand, args);
-      this.lastData = res;
-      this.status = 'ONLINE';
-      this.output = typeof res === 'string' ? res : JSON.stringify(res, null, 2);
-    } catch (err) {
-      this.status = 'ERROR';
-      this.output = err.message || 'Operation failed';
-    } finally {
-      this.busyCmd = null;
-      this.render();
-    }
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const radius = 20;
+
+      // Radar boundary
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(13, 148, 136, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Sweeping line
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+      ctx.strokeStyle = '#2dd4bf';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Blip
+      const blipX = cx + 8;
+      const blipY = cy - 6;
+      ctx.beginPath();
+      ctx.arc(blipX, blipY, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#5eead4';
+      ctx.fill();
+
+      angle += 0.05;
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
   }
 
   render() {
-    const root = this.shadowRoot || this.attachShadow({ mode: 'open' });
-    const styles = "\n      :host {\n        display: block;\n        font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, \"JetBrains Mono\", monospace;\n        color: #f8fafc;\n        background: radial-gradient(ellipse at 80% 20%, #2e1065 0%, #090514 85%);\n        border: 2px solid #fbbf24;\n        border-radius: 12px;\n        overflow: hidden;\n        box-shadow: 0 8px 30px rgba(251, 191, 36, 0.25);\n      }\n      .search-top {\n        display: flex;\n        justify-content: space-between;\n        align-items: center;\n        padding: 10px 14px;\n        background: rgba(0, 0, 0, 0.4);\n        border-bottom: 1px solid #fbbf2444;\n      }\n      .search-brand {\n        display: flex;\n        align-items: center;\n        gap: 8px;\n      }\n      .search-brand h3 {\n        margin: 0;\n        font-size: 13px;\n        font-weight: 900;\n        color: #fbbf24;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .query-deck {\n        padding: 12px 14px;\n        display: flex;\n        flex-direction: column;\n        gap: 8px;\n      }\n      .input-wrap {\n        display: flex;\n        gap: 6px;\n      }\n      .search-input {\n        flex: 1;\n        background: rgba(0, 0, 0, 0.6);\n        border: 1px solid #fbbf2466;\n        border-radius: 6px;\n        padding: 6px 10px;\n        color: #f8fafc;\n        font-size: 11px;\n        font-family: 'JetBrains Mono', monospace;\n        outline: none;\n      }\n      .search-input:focus {\n        border-color: #fbbf24;\n        box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);\n      }\n      .btn-query {\n        background: #fbbf24;\n        border: none;\n        border-radius: 6px;\n        color: #090514;\n        font-size: 10px;\n        font-weight: 800;\n        padding: 6px 12px;\n        cursor: pointer;\n        font-family: 'JetBrains Mono', monospace;\n      }\n      .category-pills {\n        display: flex;\n        gap: 6px;\n      }\n      .cat-pill {\n        font-size: 9px;\n        font-weight: 700;\n        padding: 3px 8px;\n        border-radius: 12px;\n        background: #7c3aed33;\n        color: #c084fc;\n        border: 1px solid #7c3aed66;\n        cursor: pointer;\n      }\n      .cat-pill.active {\n        background: #fbbf2433;\n        color: #fbbf24;\n        border-color: #fbbf24;\n      }\n      .results-stream {\n        padding: 8px 14px;\n        background: #020108;\n        font-family: 'JetBrains Mono', monospace;\n        font-size: 10px;\n        color: #fbbf24;\n        max-height: 85px;\n        overflow-y: auto;\n        white-space: pre-wrap;\n      }\n    ";
-    const body = ((self) => `
-      <div class="search-top">
-        <div class="search-brand">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-            <line x1="11" y1="8" x2="11" y2="14"/>
-            <line x1="8" y1="11" x2="14" y2="11"/>
-          </svg>
-          <h3>[DEEP//SEARCH]</h3>
-        </div>
-        <span style="font-size: 9px; color: #c084fc; font-weight: 800;">METASEARCH ENGINE</span>
-      </div>
-      <div class="query-deck">
-        <div class="input-wrap">
-          <input class="search-input" type="text" placeholder="Query deep research indices..." value="total recall architecture" />
-          <button class="btn-query">SEARCH</button>
-        </div>
-        <div class="category-pills">
-          <span class="cat-pill active">GENERAL</span>
-          <span class="cat-pill">CODE</span>
-          <span class="cat-pill">SCIENCE</span>
-          <span class="cat-pill">NEWS</span>
-        </div>
-      </div>
-      <div class="results-stream">${self.output || 'Metasearch gateway ready. Enter research query to inspect indices.'}</div>
-    `)(this);
-    root.innerHTML = '<style>' + styles + '</style>' + body;
+    const root = this.shadowRoot;
+    if (!root) return;
 
-    
-      const input = root.querySelector('.search-input');
-      const btn = root.querySelector('.btn-query');
+    root.innerHTML = `
+      <style>
+        :host {
+          display: block;
+          font-family: 'Bricolage Grotesque', -apple-system, sans-serif;
+          background: #021a1d;
+          color: #f0fdfa;
+          border-radius: 14px;
+          border: 1px solid #115e59;
+          padding: 16px;
+          box-sizing: border-box;
+          user-select: none;
+        }
+
+        * { box-sizing: border-box; }
+
+        .brand-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+          padding-bottom: 10px;
+          border-bottom: 1px solid rgba(13, 148, 136, 0.2);
+        }
+
+        .identity {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .logo-mark {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: linear-gradient(135deg, #0f766e 0%, #042f2e 100%);
+          border: 1px solid #14b8a6;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+
+        .title-block {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .name {
+          font-size: 15px;
+          font-weight: 800;
+          letter-spacing: -0.01em;
+          color: #ffffff;
+          line-height: 1.2;
+        }
+
+        .tagline {
+          font-size: 11px;
+          color: #99f6e4;
+          font-family: 'JetBrains Mono', monospace;
+        }
+
+        .badge-scout {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          background: rgba(13, 148, 136, 0.15);
+          color: #2dd4bf;
+          border: 1px solid rgba(13, 148, 136, 0.4);
+          padding: 3px 8px;
+          border-radius: 6px;
+        }
+
+        /* Radar Telemetry Deck */
+        .radar-deck {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          background: rgba(4, 47, 46, 0.6);
+          border: 1px solid rgba(13, 148, 136, 0.25);
+          border-radius: 10px;
+          padding: 10px 14px;
+          margin-bottom: 12px;
+        }
+
+        .radar-info {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          flex: 1;
+        }
+
+        .radar-title {
+          font-size: 13.5px;
+          font-weight: 700;
+          color: #ccfbf1;
+          letter-spacing: 0.02em;
+        }
+
+        .radar-status {
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 10px;
+          color: #99f6e4;
+        }
+
+        .canvas-container {
+          width: 50px;
+          height: 50px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        /* Action Buttons Grid (>=44px touch targets) */
+        .actions-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 6px;
+          margin-bottom: 10px;
+        }
+
+        .btn-action {
+          min-height: 44px;
+          min-width: 44px;
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(13, 148, 136, 0.25);
+          border-radius: 8px;
+          color: #f0fdfa;
+          font-family: 'Bricolage Grotesque', sans-serif;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          cursor: pointer;
+          touch-action: manipulation;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          padding: 4px 6px;
+          transition: all 0.15s ease;
+        }
+
+        .btn-action:hover {
+          background: #0f766e;
+          border-color: #2dd4bf;
+          color: #ffffff;
+        }
+
+        .btn-action.btn-search {
+          background: rgba(13, 148, 136, 0.2);
+          border-color: #14b8a6;
+          color: #2dd4bf;
+        }
+
+        .btn-action.btn-search:hover {
+          background: #14b8a6;
+          color: #021a1d;
+        }
+
+        /* Terminal Readout */
+        .terminal-readout {
+          background: #010f11;
+          border: 1px solid rgba(13, 148, 136, 0.2);
+          border-radius: 8px;
+          padding: 8px 12px;
+          font-family: 'JetBrains Mono', monospace;
+          font-size: 11px;
+          line-height: 1.4;
+          color: #2dd4bf;
+          min-height: 42px;
+          max-height: 100px;
+          overflow-y: auto;
+          white-space: pre-wrap;
+          word-break: break-all;
+        }
+      </style>
+
+      <!-- Commercial Brand Identity (Rendered once) -->
+      <div class="brand-bar">
+        <div class="identity">
+          <div class="logo-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <div class="title-block">
+            <span class="name">Metasearch</span>
+            <span class="tagline">SearXNG Metasearch Engine</span>
+          </div>
+        </div>
+        <span class="badge-scout">Metasearch</span>
+      </div>
+
+      <!-- Radar Telemetry Deck -->
+      <div class="radar-deck">
+        <div class="radar-info">
+          <span class="radar-title">Private Search Cluster</span>
+          <span class="radar-status">Multi-Source Aggregation · No Tracking</span>
+        </div>
+        <div class="canvas-container">
+          <canvas id="radar-canvas" width="50" height="50"></canvas>
+        </div>
+      </div>
+
+      <!-- Touch-First Actions (>=44px touch targets) -->
+      <div class="actions-grid">
+        <button class="btn-action btn-search" data-cmd="status">STATUS</button>
+        <button class="btn-action" data-cmd="engines">ENGINES</button>
+        <button class="btn-action" data-cmd="research">RESEARCH</button>
+      </div>
+
+      <!-- Live Terminal Output -->
+      <div class="terminal-readout" id="card-out">Metasearch cluster online. Tap an action above to query private search state.</div>
+    `;
+
+    const buttons = root.querySelectorAll('.btn-action');
+    buttons.forEach(btn => {
       btn.addEventListener('click', () => {
-        const q = input.value.trim() || 'architecture';
-        this.execute('query', [q]);
+        const cmd = btn.getAttribute('data-cmd');
+        this.execute(cmd, []);
       });
-    
+    });
   }
 }
 
+if (!customElements.get('tr-csearch-card')) {
+  customElements.define('tr-csearch-card', MetasearchMetasearchCard);
+}
 if (!customElements.get('tr-creative-search-card')) {
-  customElements.define('tr-creative-search-card', CreativeSearchCard);
+  customElements.define('tr-creative-search-card', MetasearchMetasearchCard);
 }

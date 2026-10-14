@@ -1,18 +1,19 @@
-# DESIGN.md — Nosy Parker
+# DESIGN.md — Metasearch
 
 ```yaml
 tokens:
-  brand-name: "Nosy Parker"
-  wordmark: "[NOSY//PARKER]"
-  color-primary: "#9333ea"
-  color-background: "#0d0d15"
-  color-accent: "#ec4899"
-  badge: "Deep Research"
-  font-mono: "'JetBrains Mono', 'Fira Code', monospace"
+  brand-name: "Metasearch"
+  wordmark: "FIELDSCOUT METASEARCH"
+  color-primary: "#d97706"
+  color-background: "#1c1917"
+  color-accent: "#f59e0b"
+  badge: "Private Metasearch"
+  font-body: "system-ui, -apple-system, sans-serif"
+  font-mono: "'JetBrains Mono', monospace"
   border-radius: "8px"
 ```
 
 ## Brand & Typographic Wordmark
-- **Name**: Nosy Parker
-- **Wordmark Logo**: `[NOSY//PARKER]` (custom typographic badge, no generic icons)
-- **Palette**: Primary `#9333ea`, Surface `#0d0d15`, Accent `#ec4899`.
+- **Name**: Metasearch
+- **Wordmark Logo**: `FIELDSCOUT METASEARCH`
+- **Palette**: Dark Stone `#1c1917`, Amber `#d97706`, Gold `#f59e0b`. Real SearXNG private metasearch, multi-engine category queries, and memory node synthesis.
