@@ -20,11 +20,7 @@ npx total-recall csearch engines
 npx total-recall csearch stats
 ```
 
-`csearch config show|set <key> <value>|reset` manages canonical settings. Legacy
-loose JSON is not automatically imported. The overview panel accepts the host's
-canonical `config` property and shows an unset state without a request. The
-standalone settings panel's localStorage controls remain disconnected; host
-settings persistence and a functioning UI mount still require correction.
+`csearch config show|set <key> <value>|apply <JSON>|reset` manages native settings. The settings scene loads and saves through the host CLI and reports failed commands. `config engines` reads the configured instance's real engine list; selected engines are validated before query execution. There are no browser-storage writes or legacy settings imports. Installed-host UI mount and live-instance proof remain required.
 
 ## Current verified limitations
 

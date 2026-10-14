@@ -2,6 +2,7 @@
  * Creative Search config — view and update plugin settings.
  */
 import path from 'node:path';
+import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const DEFAULTS = {
@@ -13,12 +14,12 @@ const DEFAULTS = {
   autoSave: false,
   timeoutMs: 10000,
   includeSnippets: true,
-  engineGroups: ['web', 'research', 'news', 'code', 'images'],
+  engines: [],
 };
 
 const CATEGORY_DESCRIPTIONS = {
   categories: 'Default search categories (comma-separated: general,science,news,images,videos,music,it,files,social media)',
-  engineGroups: 'Engine groups to use: web,research,news,code,images (comma-separated)',
+  engines: 'Explicit configured engine names (comma-separated; empty uses instance defaults)',
   deepResearchSteps: 'Number of iterative search rounds in deep research (1-5)',
   autoSave: 'Automatically save searches to TR memory (true/false)',
   maxResults: 'Maximum results per search',
@@ -41,7 +42,8 @@ export function validateConfig(input) {
   for (const [key, min, max] of [['maxResults', 1, 100], ['timeoutMs', 100, 60000], ['deepResearchSteps', 1, 5]]) {
     if (!Number.isInteger(config[key]) || config[key] < min || config[key] > max) throw new Error(`${key} must be ${min}..${max}`);
   }
-  for (const key of ['categories', 'engineGroups']) if (!Array.isArray(config[key]) || config[key].some(v => typeof v !== 'string' || !v.trim())) throw new Error(`${key} must contain strings`);
+  for (const key of ['categories', 'engines']) if (!Array.isArray(config[key]) || config[key].some(v => typeof v !== 'string' || !v.trim())) throw new Error(`${key} must contain strings`);
+  if (config.engines.some(engine => !/^[A-Za-z0-9][A-Za-z0-9 _-]{0,99}$/.test(engine))) throw new Error('Invalid engine identifier');
   for (const key of ['autoSave', 'includeSnippets']) if (typeof config[key] !== 'boolean') throw new Error(`${key} must be boolean`);
   if (typeof config.defaultLang !== 'string' || !config.defaultLang.trim()) throw new Error('Language must be nonempty');
   return config;
@@ -49,6 +51,7 @@ export function validateConfig(input) {
 
 async function hostApi({ packageRoot = process.env.TR_PACKAGE_ROOT, projectRoot = process.cwd(), plugin } = {}) {
   if (!packageRoot) throw new Error('Run through the Total Recall plugin host');
+  if (!path.isAbsolute(packageRoot) || JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).name !== 'total-recall-brain') throw new Error('Invalid native Total Recall host');
   const load = name => import(pathToFileURL(path.join(packageRoot, 'src/core', name)).href);
   const [{ getPlugin }, store] = await Promise.all([load('plugin-loader.mjs'), load('plugin-store.mjs')]);
   const installed = plugin || getPlugin('creative-search', projectRoot);
@@ -62,16 +65,30 @@ export async function loadConfig(host) {
   return validateConfig({ ...config, ...(process.env.SEARXNG_URL ? { searxngUrl: process.env.SEARXNG_URL } : {}) });
 }
 
-async function saveConfig(config) {
-  const { plugin, store } = await hostApi();
-  await store.patchPluginRecord(plugin, { search_config: validateConfig(config) });
+export async function saveConfig(config, host) {
+  const { plugin, store } = await hostApi(host);
+  const normalized = validateConfig(config);
+  await store.patchPluginRecord(plugin, { search_config: normalized });
+  return normalized;
+}
+
+/** Current instance's configured capabilities, not a hardcoded vendor list. */
+export async function configuredEngines(config, fetchImpl = fetch) {
+  if (!config.searxngUrl) throw new Error('Configure the search instance first');
+  const response = await fetchImpl(`${config.searxngUrl}/config`, { signal: AbortSignal.timeout(config.timeoutMs) });
+  if (!response.ok) throw new Error('Unable to read configured search engines');
+  const data = await response.json();
+  if (!Array.isArray(data.engines) || data.engines.some(engine => typeof engine.name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 _-]{0,99}$/.test(engine.name))) throw new Error('Invalid configured engine response');
+  return { engines: data.engines.map(engine => ({ name: engine.name, categories: Array.isArray(engine.categories) ? engine.categories : [], enabled: engine.enabled === true })), categories: Array.isArray(data.categories) ? data.categories : [] };
 }
 
 export async function run(argv) {
   const sub = argv[3] || 'show';
+  const json = argv.includes('--json');
   switch (sub) {
     case 'show': {
       const c = await loadConfig();
+      if (json) { console.log(JSON.stringify(c)); return { data: c }; }
       console.log('\n  Creative Search — Configuration\n');
       for (const [k, v] of Object.entries(c)) {
         const desc = CATEGORY_DESCRIPTIONS[k];
@@ -84,7 +101,7 @@ export async function run(argv) {
     }
     case 'set': {
       const key = argv[4], value = argv[5];
-      if (!key || !value) {
+      if (!key || value === undefined) {
         console.error('Usage: total-recall csearch-config set <key> <value>');
         console.log('\nValid keys:');
         for (const [k, desc] of Object.entries(CATEGORY_DESCRIPTIONS)) {
@@ -97,8 +114,8 @@ export async function run(argv) {
       const { plugin, store } = await hostApi();
       const c = validateConfig(store.readPluginRecord(plugin)?.search_config || {});
       // Parse numbers, booleans, and arrays
-      if (key === 'categories' || key === 'engineGroups') {
-        c[key] = value.split(',').map(s => s.trim());
+      if (key === 'categories' || key === 'engines') {
+        c[key] = value ? value.split(',').map(s => s.trim()) : [];
       } else if (key === 'deepResearchSteps' || key === 'maxResults' || key === 'timeoutMs') {
         c[key] = Number(value);
       } else if (value === 'true') {
@@ -114,9 +131,20 @@ export async function run(argv) {
       console.log(` Set ${key} = ${JSON.stringify(c[key])}`);
       return { data: { [key]: c[key] } };
     }
+    case 'apply': {
+      const patch = JSON.parse(argv[4]);
+      const { plugin, store } = await hostApi();
+      const current = store.readPluginRecord(plugin)?.search_config || {};
+      const updated = await saveConfig({ ...current, ...patch });
+      console.log(JSON.stringify(updated)); return { data: updated };
+    }
+    case 'engines': {
+      const data = await configuredEngines(await loadConfig());
+      console.log(JSON.stringify(data)); return { data };
+    }
     case 'reset':
       await saveConfig({ ...DEFAULTS });
-      console.log(' Config reset to defaults');
+      console.log(json ? JSON.stringify(DEFAULTS) : ' Config reset to defaults');
       return { data: { ...DEFAULTS } };
     default:
       console.log('Usage: total-recall csearch-config show|set <key> <value>|reset');

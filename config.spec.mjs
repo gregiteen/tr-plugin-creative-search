@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { validateConfig } from './config.mjs';
+import { validateConfig, configuredEngines } from './config.mjs';
 import { searchSearXNG } from './cli.mjs';
 import { generateContext } from './generator.mjs';
 
@@ -34,5 +34,18 @@ describe('portable SearXNG settings', () => {
     const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher);
     expect(await generateContext()).toContain('configuration unavailable');
     expect(fetcher).not.toHaveBeenCalled();
+  });
+  it('uses real configured engines and documented bang syntax rather than fictitious toggles', async () => {
+    const config = validateConfig({ searxngUrl: 'https://search.example.test', engines: ['arxiv'] });
+    const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ engines: [{ name: 'arxiv', categories: ['science'], enabled: true }], categories: ['science'] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) });
+    vi.stubGlobal('fetch', fetcher);
+    await searchSearXNG('actual query', { config });
+    expect(new URL(fetcher.mock.calls[0][0]).pathname).toBe('/config');
+    expect(new URL(fetcher.mock.calls[1][0]).searchParams.get('q')).toBe('!arxiv actual query');
+    fetcher.mockResolvedValueOnce({ ok: true, json: async () => ({ engines: [] }) });
+    await expect(searchSearXNG('actual query', { config })).rejects.toThrow(/unavailable/);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    await expect(configuredEngines(config, async () => ({ ok: true, json: async () => ({}) }))).rejects.toThrow(/Invalid/);
   });
 });

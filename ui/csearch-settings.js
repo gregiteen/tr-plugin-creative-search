@@ -2,7 +2,7 @@
  * `csearch-settings` — Creative Search configuration panel.
  * Self-contained custom element for configuring SearXNG categories,
  * engine groups, max results, and auto-save behavior.
- * Settings are persisted to localStorage under `csearch-settings`.
+ * Settings are persisted through the native CLI into the selected SSSS plugin record.
  *
  * @element csearch-settings
  * @prop {string} engines - Comma-separated enabled engines
@@ -220,6 +220,10 @@ template.innerHTML = `
   </div>
 
   <div class="section">
+    <label>Search instance<input id="instanceUrl" type="url" placeholder="https://search.example.org"></label>
+    <label>Language<input id="language" value="en"></label>
+  </div>
+  <div class="section">
     <div class="section-title">Memory Integration</div>
     <div class="row">
       <label>Auto-save results to TR memory</label>
@@ -238,23 +242,14 @@ template.innerHTML = `
   <div class="toast" id="toast">Settings saved</div>
 `;
 
-const ENGINE_GROUPS = {
-  'Web': ['duckduckgo', 'brave', 'google cse'],
-  'Research': ['arxiv', 'pubmed', 'semantic_scholar', 'crossref', 'google_scholar'],
-  'Wikipedia': ['wikipedia', 'wikidata', 'wikicommons'],
-  'Code': ['github', 'stackexchange', 'pypi', 'docker hub'],
-  'News': ['bing_news', 'hackernews', 'yahoo_news', 'reuters'],
-  'Multimedia': ['flickr', 'unsplash'],
-};
-
 const ALL_CATEGORIES = ['general', 'science', 'news', 'images', 'videos', 'music', 'it', 'files', 'social media'];
-
-const STORAGE_KEY = 'csearch-settings';
 
 const DEFAULTS = {
   categories: ['general', 'science'],
-  engines: Object.values(ENGINE_GROUPS).flat(),
-  maxResults: 10,
+  engines: [],
+  searxngUrl: '',
+  defaultLang: 'en',
+  maxResults: 15,
   autoSave: false,
 };
 
@@ -264,7 +259,7 @@ export class CSearchSettings extends HTMLElement {
   constructor() {
     super();
     this._settings = { ...DEFAULTS, categories: [...DEFAULTS.categories], engines: [...DEFAULTS.engines] };
-    this._load();
+    this._catalog = [];
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.appendChild(template.content.cloneNode(true));
     this._initCategories();
@@ -274,26 +269,46 @@ export class CSearchSettings extends HTMLElement {
 
   connectedCallback() {
     this.shadowRoot.getElementById('saveBtn').addEventListener('click', () => this._save());
+    this._load();
     this.shadowRoot.getElementById('resetBtn').addEventListener('click', () => this._reset());
     this.shadowRoot.getElementById('maxResults').addEventListener('input', (e) => {
       this.shadowRoot.getElementById('maxResultsVal').textContent = e.target.value;
     });
   }
 
-  _load() {
+  async _command(args) {
+    if (!this.host?.run) throw new Error('Connect the native search command surface');
+    const result = await this.host.run('config', args);
+    if (result?.code && result.code !== 0 || result?.ok === false || result?.success === false) throw new Error('Search configuration command failed');
+    const parsed = typeof result?.output === 'string' ? JSON.parse(result.output) : result;
+    return parsed?.data || parsed;
+  }
+
+  _busy(value) {
+    for (const element of this.shadowRoot.querySelectorAll('button,input')) element.disabled = value;
+  }
+
+  _notice(message, error = false) {
+    const toast = this.shadowRoot.getElementById('toast');
+    toast.textContent = message; toast.style.background = error ? '#b45309' : '';
+    toast.classList.add('show');
+  }
+
+  async _load() {
+    this._busy(true);
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        this._settings = { ...DEFAULTS, ...parsed };
-        if (parsed.categories) this._settings.categories = parsed.categories;
-        if (parsed.engines) this._settings.engines = parsed.engines;
-      }
-    } catch {}
+      this._settings = await this._command(['show', '--json']);
+      if (!Array.isArray(this._settings.categories) || !Array.isArray(this._settings.engines)) throw new Error('Invalid settings response');
+      this._initCategories(); this._initControls();
+      if (this._settings.searxngUrl) this._catalog = (await this._command(['engines', '--json'])).engines;
+      this._initCategories(); this._initEngineGroups(); this._initControls();
+    } catch (error) { this._notice(error.message, true); }
+    finally { this._busy(false); }
   }
 
   _initCategories() {
     const container = this.shadowRoot.getElementById('categories');
+    container.replaceChildren();
     for (const cat of ALL_CATEGORIES) {
       const btn = document.createElement('button');
       btn.className = 'engine-btn' + (this._settings.categories.includes(cat) ? ' active' : '');
@@ -308,24 +323,16 @@ export class CSearchSettings extends HTMLElement {
 
   _initEngineGroups() {
     const container = this.shadowRoot.getElementById('engineGroups');
-    for (const [group, engines] of Object.entries(ENGINE_GROUPS)) {
-      const div = document.createElement('div');
-      div.className = 'engine-group';
-      div.innerHTML = `<div class="engine-group-title">${group}</div>`;
-      const toggles = document.createElement('div');
-      toggles.className = 'engine-toggles';
-      for (const engine of engines) {
-        const btn = document.createElement('button');
-        btn.className = 'engine-btn' + (this._settings.engines.includes(engine) ? ' active' : '');
-        btn.textContent = engine;
-        btn.dataset.engine = engine;
-        btn.addEventListener('click', () => {
-          btn.classList.toggle('active');
-        });
-        toggles.appendChild(btn);
-      }
-      div.appendChild(toggles);
-      container.appendChild(div);
+    container.replaceChildren();
+    if (!this._catalog?.length) {
+      const message = document.createElement('p'); message.textContent = 'Configure your search instance to choose its available engines. Empty selection uses instance defaults.'; container.appendChild(message); return;
+    }
+    for (const engine of this._catalog) {
+      const button = document.createElement('button');
+      button.className = 'engine-btn' + (this._settings.engines.includes(engine.name) ? ' active' : '');
+      button.textContent = engine.name; button.dataset.engine = engine.name;
+      button.addEventListener('click', () => button.classList.toggle('active'));
+      container.appendChild(button);
     }
   }
 
@@ -333,6 +340,8 @@ export class CSearchSettings extends HTMLElement {
     this.shadowRoot.getElementById('maxResults').value = this._settings.maxResults;
     this.shadowRoot.getElementById('maxResultsVal').textContent = this._settings.maxResults;
     this.shadowRoot.getElementById('autoSave').checked = this._settings.autoSave;
+    this.shadowRoot.getElementById('instanceUrl').value = this._settings.searxngUrl || '';
+    this.shadowRoot.getElementById('language').value = this._settings.defaultLang || 'en';
   }
 
   _collectSettings() {
@@ -350,41 +359,39 @@ export class CSearchSettings extends HTMLElement {
 
     return {
       categories,
-      engines,
+      engines: this._catalog?.length ? engines : this._settings.engines,
+      searxngUrl: this.shadowRoot.getElementById('instanceUrl').value.trim(),
+      defaultLang: this.shadowRoot.getElementById('language').value.trim(),
       maxResults: parseInt(this.shadowRoot.getElementById('maxResults').value, 10),
       autoSave: this.shadowRoot.getElementById('autoSave').checked,
     };
   }
 
-  _save() {
-    this._settings = this._collectSettings();
+  async _save() {
+    this._busy(true);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this._settings));
-    } catch {}
-    this.dispatchEvent(new CustomEvent('settings-changed', { detail: { ...this._settings } }));
-    const toast = this.shadowRoot.getElementById('toast');
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2000);
+      const updated = await this._command(['apply', JSON.stringify(this._collectSettings()), '--json']);
+      if (!Array.isArray(updated.categories)) throw new Error('Save was not confirmed');
+      this._settings = updated;
+      this.dispatchEvent(new CustomEvent('settings-changed', { detail: { ...updated } }));
+      this._notice('Settings saved');
+    } catch (error) { this._notice(error.message, true); }
+    finally { this._busy(false); }
   }
 
-  _reset() {
-    this._settings = { ...DEFAULTS, categories: [...DEFAULTS.categories], engines: [...DEFAULTS.engines] };
-    const catBtns = this.shadowRoot.querySelectorAll('#categories .engine-btn');
-    for (const btn of catBtns) {
-      btn.classList.toggle('active', this._settings.categories.includes(btn.dataset.cat));
-    }
-    const engineBtns = this.shadowRoot.querySelectorAll('#engineGroups .engine-btn');
-    for (const btn of engineBtns) {
-      btn.classList.toggle('active', this._settings.engines.includes(btn.dataset.engine));
-    }
-    this.shadowRoot.getElementById('maxResults').value = DEFAULTS.maxResults;
-    this.shadowRoot.getElementById('maxResultsVal').textContent = DEFAULTS.maxResults;
-    this.shadowRoot.getElementById('autoSave').checked = DEFAULTS.autoSave;
+  async _reset() {
+    this._busy(true);
     try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {}
-    this.dispatchEvent(new CustomEvent('settings-changed', { detail: { ...this._settings } }));
+      const updated = await this._command(['reset', '--json']);
+      if (!Array.isArray(updated.categories)) throw new Error('Reset was not confirmed');
+      this._settings = updated; this._catalog = [];
+      this._initCategories(); this._initEngineGroups(); this._initControls();
+      this.dispatchEvent(new CustomEvent('settings-changed', { detail: { ...updated } }));
+      this._notice('Settings reset');
+    } catch (error) { this._notice(error.message, true); }
+    finally { this._busy(false); }
   }
+
 }
 
 customElements.define('csearch-settings', CSearchSettings);

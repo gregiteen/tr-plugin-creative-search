@@ -6,7 +6,7 @@
 
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { loadConfig, run as configure } from './config.mjs';
+import { loadConfig, run as configure, configuredEngines } from './config.mjs';
 
 const TR_CLI = process.env.TR_CLI || (process.env.TR_PACKAGE_ROOT && path.join(process.env.TR_PACKAGE_ROOT, 'bin/total-recall.mjs'));
 
@@ -27,7 +27,13 @@ const STOP_WORDS = new Set([
 export async function searchSearXNG(query, { categories, lang, limit, config } = {}) {
   const cfg = config || await loadConfig();
   if (!cfg.searxngUrl) throw new Error('Configure your instance with csearch config set searxngUrl <URL>, or SEARXNG_URL');
-  const params = new URLSearchParams({ q: query, format: 'json' });
+  let selectedQuery = query;
+  if (cfg.engines?.length) {
+    const available = await configuredEngines(cfg);
+    if (cfg.engines.some(engine => !available.engines.some(row => row.name === engine))) throw new Error('A selected engine is unavailable; refresh configured engines');
+    selectedQuery = cfg.engines.map(engine => `!${engine.replaceAll(' ', '_')}`).join(' ') + ` ${query}`;
+  }
+  const params = new URLSearchParams({ q: selectedQuery, format: 'json' });
   if (lang) params.set('language', lang);
   else params.set('language', 'en');
   if (categories) {
