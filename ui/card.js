@@ -518,5 +518,5 @@ if (!customElements.get('tr-creative-search-card')) {
 }
 // Also register alias if tr-csearch-card is requested
 if (!customElements.get('tr-csearch-card')) {
-  customElements.define('tr-csearch-card', MetasearchCard);
+  customElements.define('tr-csearch-card', class extends MetasearchCard {});
 }
