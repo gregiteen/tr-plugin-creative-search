@@ -162,23 +162,15 @@
     ]
   },
   "card_face": {
-    "skin": "winamp-classic",
+    "skin": "prism-scout",
     "theme": "vibrant",
     "headline": "Private Metasearch & Research Streams",
-    "primary_color": "#f59e0b",
-    "secondary_color": "#78350f",
-    "accent_color": "#fbbf24",
+    "primary_color": "#14b8a6",
+    "secondary_color": "#134e4a",
+    "accent_color": "#2dd4bf",
     "touch_layout": "comfortable",
     "interactive": true,
     "quick_actions": [
-      {
-        "subcommand": "config",
-        "label": "CONFIG"
-      },
-      {
-        "subcommand": "query",
-        "label": "QUERY"
-      },
       {
         "subcommand": "health",
         "label": "HEALTH"
@@ -186,6 +178,14 @@
       {
         "subcommand": "engines",
         "label": "ENGINES"
+      },
+      {
+        "subcommand": "categories",
+        "label": "CATEGORIES"
+      },
+      {
+        "subcommand": "stats",
+        "label": "STATS"
       }
     ]
   },

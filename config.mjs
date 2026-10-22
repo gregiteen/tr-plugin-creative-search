@@ -61,7 +61,8 @@ async function hostApi({ packageRoot = process.env.TR_PACKAGE_ROOT, projectRoot 
 
 export async function loadConfig(host) {
   const { plugin, store } = await hostApi(host);
-  const config = store.readPluginRecord(plugin)?.search_config || {};
+  const raw = store.readPluginRecord(plugin)?.search_config || {};
+  const config = Object.fromEntries(Object.entries(raw).filter(([k]) => Object.hasOwn(DEFAULTS, k)));
   return validateConfig({ ...config, ...(process.env.SEARXNG_URL ? { searxngUrl: process.env.SEARXNG_URL } : {}) });
 }
 
