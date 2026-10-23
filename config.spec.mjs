@@ -48,4 +48,22 @@ describe('portable SearXNG settings', () => {
     expect(fetcher).toHaveBeenCalledTimes(3);
     await expect(configuredEngines(config, async () => ({ ok: true, json: async () => ({}) }))).rejects.toThrow(/Invalid/);
   });
+  it('accepts real SearXNG engine names containing dots', async () => {
+    // SearXNG names many engines after their host, e.g. media.ccc.de and pub.dev.
+    // Rejecting those made configuredEngines throw on a healthy instance, which
+    // broke every search whenever `engines` was non-empty.
+    expect(validateConfig({ searxngUrl: 'https://search.example.test', engines: ['pub.dev'] }).engines).toEqual(['pub.dev']);
+    const doc = {
+      engines: [
+        { name: 'duckduckgo', categories: ['general'], enabled: true },
+        { name: 'media.ccc.de', categories: ['videos'], enabled: true },
+        { name: 'crates.io', categories: ['it'], enabled: true },
+        { name: 'pi-hole.community', categories: ['it'], enabled: false },
+      ],
+      categories: ['general', 'videos', 'it'],
+    };
+    const available = await configuredEngines({ ...validateConfig({ searxngUrl: 'https://search.example.test' }) }, async () => ({ ok: true, json: async () => doc }));
+    expect(available.engines.map(row => row.name)).toContain('media.ccc.de');
+    expect(available.engines).toHaveLength(4);
+  });
 });

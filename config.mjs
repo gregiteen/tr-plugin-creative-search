@@ -43,7 +43,7 @@ export function validateConfig(input) {
     if (!Number.isInteger(config[key]) || config[key] < min || config[key] > max) throw new Error(`${key} must be ${min}..${max}`);
   }
   for (const key of ['categories', 'engines']) if (!Array.isArray(config[key]) || config[key].some(v => typeof v !== 'string' || !v.trim())) throw new Error(`${key} must contain strings`);
-  if (config.engines.some(engine => !/^[A-Za-z0-9][A-Za-z0-9 _-]{0,99}$/.test(engine))) throw new Error('Invalid engine identifier');
+  if (config.engines.some(engine => !/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$/.test(engine))) throw new Error('Invalid engine identifier');
   for (const key of ['autoSave', 'includeSnippets']) if (typeof config[key] !== 'boolean') throw new Error(`${key} must be boolean`);
   if (typeof config.defaultLang !== 'string' || !config.defaultLang.trim()) throw new Error('Language must be nonempty');
   return config;
@@ -79,7 +79,7 @@ export async function configuredEngines(config, fetchImpl = fetch) {
   const response = await fetchImpl(`${config.searxngUrl}/config`, { signal: AbortSignal.timeout(config.timeoutMs) });
   if (!response.ok) throw new Error('Unable to read configured search engines');
   const data = await response.json();
-  if (!Array.isArray(data.engines) || data.engines.some(engine => typeof engine.name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 _-]{0,99}$/.test(engine.name))) throw new Error('Invalid configured engine response');
+  if (!Array.isArray(data.engines) || data.engines.some(engine => typeof engine.name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9 ._-]{0,99}$/.test(engine.name))) throw new Error('Invalid configured engine response');
   return { engines: data.engines.map(engine => ({ name: engine.name, categories: Array.isArray(engine.categories) ? engine.categories : [], enabled: engine.enabled === true })), categories: Array.isArray(data.categories) ? data.categories : [] };
 }
 
