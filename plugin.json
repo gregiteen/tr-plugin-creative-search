@@ -1,8 +1,8 @@
 {
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "creative-search",
-  "name": "Metasearch",
-  "version": "2.1.1",
+  "name": "Creative Search",
+  "version": "2.1.2",
   "description": "SearXNG-powered creative metasearch with categories, deep research, and memory integration.",
   "author": "Total Recall",
   "license": "MIT",
@@ -12,6 +12,10 @@
     "self-hosting",
     "knowledge-management"
   ],
+  "gate": {
+    "tasks": ["Search the web through your own metasearch instance", "Run deep research across search engines", "Save search findings to memory"],
+    "owned_commands": []
+  },
   "cli": {
     "command": "csearch",
     "handler": "./cli.mjs",
@@ -213,9 +217,9 @@
     ]
   },
   "branding": {
-    "name": "Metasearch",
+    "name": "Creative Search",
     "color": "#14b8a6",
-    "badge": "Metasearch",
+    "badge": "Creative Search",
     "font": "space-grotesk"
   },
   "status": {

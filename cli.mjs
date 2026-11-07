@@ -1,29 +1,91 @@
-/**
- * Creative Search CLI — SearXNG-powered metasearch.
- * Ran as `total-recall csearch <subcommand> [args...]`
- * @module @total-recall/plugin-creative-search
- */
-
+/** Creative Search owner CLI, invoked as `total-recall csearch <command>`. */
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { loadConfig, run as configure, configuredEngines } from './config.mjs';
 
-const TR_CLI = process.env.TR_CLI || (process.env.TR_PACKAGE_ROOT && path.join(process.env.TR_PACKAGE_ROOT, 'bin/total-recall.mjs'));
-
-// Stop words for keyword extraction
 const STOP_WORDS = new Set([
-  'the','a','an','and','or','but','in','on','at','to','for','of','by','with',
-  'from','as','is','it','its','are','was','were','be','been','being','have',
-  'has','had','do','does','did','will','would','shall','should','may','might',
-  'must','can','could','this','that','these','those','i','you','he','she',
-  'we','they','not','no','nor','so','if','then','than','too','very','just',
-  'about','up','out','off','over','after','before','between','through','during',
-  'because','while','since','until','against','into','down','what','which',
-  'who','whom','when','where','why','how','all','each','every','both','few',
-  'more','most','some','any','new','using','based'
+  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'by', 'with',
+  'from', 'as', 'is', 'it', 'its', 'are', 'was', 'were', 'be', 'been', 'being', 'have',
+  'has', 'had', 'do', 'does', 'did', 'will', 'would', 'shall', 'should', 'may', 'might',
+  'must', 'can', 'could', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she',
+  'we', 'they', 'not', 'no', 'nor', 'so', 'if', 'then', 'than', 'too', 'very', 'just',
+  'about', 'up', 'out', 'off', 'over', 'after', 'before', 'between', 'through', 'during',
+  'because', 'while', 'since', 'until', 'against', 'into', 'down', 'what', 'which',
+  'who', 'whom', 'when', 'where', 'why', 'how', 'all', 'each', 'every', 'both', 'few',
+  'more', 'most', 'some', 'any', 'new', 'using', 'based',
 ]);
 
-/** Search SearXNG with query + optional category */
+const PROBES = [
+  { categories: 'general', query: 'technology', label: 'General Web' },
+  { categories: 'science', query: 'machine learning', label: 'Science' },
+  { categories: 'news', query: 'latest', label: 'News' },
+  { categories: 'it', query: 'programming', label: 'Development' },
+  { categories: 'images', query: 'nature', label: 'Images' },
+];
+const COMMANDS = ['query', 'categories', 'deep', 'remember', 'stats', 'health', 'engines', 'config'];
+const USAGE = `Creative Search — Total Recall Plugin
+
+Usage: total-recall csearch <subcommand> [args] [--json]
+  query [--categories <cats>] <terms>  Search via the configured SearXNG instance
+  categories [list]                   List the instance's configured categories
+  categories <cat1,cat2> <terms>       Search specific categories
+  deep <topic>                       Return a cited report including follow-ups
+  remember <terms>                   Search and explicitly save through TR memory
+  stats                              Probe engine performance and failures
+  health                             Check reachable/empty/degraded/error state
+  engines                            List engines observed across categories
+  config show|set <key> <value>|apply <JSON>|engines|reset
+
+--json emits one structured object. Use -- to search for literal option tokens.
+--help / -h shows help without reading settings or making requests.
+SEARXNG_URL optionally overrides the configured instance (no default host).
+TR_CLI optionally selects the native Total Recall CLI file for explicit saves.`;
+
+function fail(message, data = {}) {
+  return Object.assign(new Error(message), { searchData: data });
+}
+
+function failure(error, details = {}) {
+  return { ...details, ...error.searchData, ok: false, status: 'error', error: error.message };
+}
+
+/** The native host forwards stdout; returned data alone is not serialized. */
+function finish(data, json, render, exitCode = data.ok === false ? 1 : 0) {
+  process.exitCode = exitCode;
+  if (json) console.log(JSON.stringify(data));
+  else if (render) render(data);
+  else if (!data.ok) console.error(data.error);
+  return { data, exitCode };
+}
+
+function parseOptions(args, allowCategories = false) {
+  const parsed = { json: false, terms: [] };
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--') { parsed.terms.push(...args.slice(i + 1)); break; }
+    if (arg === '--json') { parsed.json = true; continue; }
+    if (allowCategories && (arg === '--categories' || arg.startsWith('--categories='))) {
+      const value = arg === '--categories' ? args[++i] : arg.slice('--categories='.length);
+      if (!value?.trim() || value.startsWith('-')) throw new Error('--categories requires a comma-separated value');
+      parsed.categories = value.split(',').map(cat => cat.trim()).filter(Boolean).join(',');
+      if (!parsed.categories) throw new Error('--categories requires a comma-separated value');
+      continue;
+    }
+    if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}. Use -- before literal option terms.`);
+    parsed.terms.push(arg);
+  }
+  return parsed;
+}
+
+function observedEngines(results) {
+  return [...new Set(results.flatMap(result => [result.engine, ...(result.engines || [])])
+    .filter(engine => typeof engine === 'string' && engine))];
+}
+
+const engineName = entry => Array.isArray(entry) ? entry[0] : entry;
+const engineErrors = entries => entries.map(entry => Array.isArray(entry) ? `${entry[0]}: ${entry[1]}` : entry).join('; ');
+
+/** A clean empty response differs from an empty response with engine failures. */
 export async function searchSearXNG(query, { categories, lang, limit, config } = {}) {
   const cfg = config || await loadConfig();
   if (!cfg.searxngUrl) throw new Error('Configure your instance with csearch config set searxngUrl <URL>, or SEARXNG_URL');
@@ -33,389 +95,220 @@ export async function searchSearXNG(query, { categories, lang, limit, config } =
     if (cfg.engines.some(engine => !available.engines.some(row => row.name === engine))) throw new Error('A selected engine is unavailable; refresh configured engines');
     selectedQuery = cfg.engines.map(engine => `!${engine.replaceAll(' ', '_')}`).join(' ') + ` ${query}`;
   }
-  const params = new URLSearchParams({ q: selectedQuery, format: 'json' });
-  if (lang) params.set('language', lang);
-  else params.set('language', 'en');
-  if (categories) {
-    // Categories can be a comma-separated string or an array
-    const cats = Array.isArray(categories) ? categories : categories.split(',');
-    params.set('categories', cats.map(c => c.trim()).join(','));
+  const params = new URLSearchParams({ q: selectedQuery, format: 'json', language: lang || cfg.defaultLang || 'en' });
+  if (categories) params.set('categories', (Array.isArray(categories) ? categories : categories.split(',')).map(cat => cat.trim()).join(','));
+  const response = await fetch(`${cfg.searxngUrl}/search?${params}`, { signal: AbortSignal.timeout(cfg.timeoutMs) });
+  if (!response.ok) throw fail(`SearXNG returned HTTP ${response.status}${response.status === 403 ? '; verify JSON is enabled in search.formats and instance access is allowed' : ''}`, { reachable: true, httpStatus: response.status });
+  let data;
+  try { data = await response.json(); }
+  catch { throw fail('SearXNG did not return valid JSON; verify JSON output on the instance', { reachable: true }); }
+  if (!Array.isArray(data?.results)) throw fail('SearXNG JSON results missing; enable JSON output on the instance', { reachable: true });
+  if (data.results.some(result => !result || typeof result !== 'object' || Array.isArray(result)
+    || (result.engines !== undefined && (!Array.isArray(result.engines) || result.engines.some(engine => typeof engine !== 'string'))))) {
+    throw fail('Invalid SearXNG result items', { reachable: true });
   }
-  // Limit results on SearXNG side if possible (SearXNG doesn't support this parameter directly)
-  const url = `${cfg.searxngUrl}/search?${params.toString()}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(cfg.timeoutMs) });
-  if (!res.ok) throw new Error(`SearXNG returned HTTP ${res.status}`);
-  const data = await res.json();
-  if (!Array.isArray(data.results)) throw new Error('SearXNG JSON results missing; enable JSON output on the instance');
-  const results = data.results.slice(0, limit || cfg.maxResults);
-  return { results, unresponsive: data.unresponsive_engines || [] };
+  const unresponsive = data.unresponsive_engines ?? [];
+  if (!Array.isArray(unresponsive) || unresponsive.some(entry => !(typeof entry === 'string' || (Array.isArray(entry) && entry.length === 2 && entry.every(value => typeof value === 'string'))))) {
+    throw fail('Invalid SearXNG unresponsive engines', { reachable: true });
+  }
+  const results = data.results.slice(0, limit ?? cfg.maxResults);
+  const observation = { reachable: true, results, count: results.length, engines: observedEngines(results), unresponsive };
+  // JSON does not enumerate successful engines with zero hits. Fail conservatively;
+  // do not assert that all configured engines failed merely from a no-hit response.
+  if (!results.length && unresponsive.length) throw fail(`No results returned; engines reported failures: ${engineErrors(unresponsive)}`, observation);
+  return { ok: true, status: unresponsive.length ? 'degraded' : results.length ? 'ok' : 'empty', ...observation };
 }
 
-/** Extract significant keywords from titles/snippets */
+async function probe(query, options) {
+  const started = Date.now();
+  const details = { query, categories: options.categories };
+  try { return { ...details, ...await searchSearXNG(query, options), ms: Date.now() - started }; }
+  catch (error) { return failure(error, { ...details, ms: Date.now() - started }); }
+}
+
+function aggregate(probes) {
+  const successful = probes.filter(result => result.ok);
+  const results = successful.flatMap(result => result.results);
+  const unresponsive = [...new Map(probes.flatMap(result => result.unresponsive || []).map(entry => [JSON.stringify(entry), entry])).values()];
+  const ok = successful.length > 0;
+  return {
+    ok,
+    status: !ok ? 'error' : probes.some(result => !result.ok || result.status === 'degraded') ? 'degraded' : results.length ? 'ok' : 'empty',
+    reachable: probes.some(result => result.reachable),
+    engines: observedEngines(results), unresponsive, probes,
+    ...(!ok ? { error: `All ${probes.length} search probes failed` } : {}),
+  };
+}
+
 function extractKeywords(texts, maxWords = 6) {
-  const freq = {};
+  const freq = new Map();
   for (const text of texts) {
-    const words = text.toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .split(/\s+/)
-      .filter(w => w.length > 3 && !STOP_WORDS.has(w) && !/^\d+$/.test(w));
-    for (const w of words) {
-      freq[w] = (freq[w] || 0) + 1;
+    for (const word of text.toLowerCase().replace(/[^a-z0-9\s-]/g, '').split(/\s+/)
+      .filter(word => word.length > 3 && !STOP_WORDS.has(word) && !/^\d+$/.test(word))) {
+      freq.set(word, (freq.get(word) || 0) + 1);
     }
   }
-  return Object.entries(freq)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, maxWords)
-    .map(([word]) => word);
+  return [...freq].sort((a, b) => b[1] - a[1]).slice(0, maxWords).map(([word]) => word);
 }
 
-/** Render a single search result */
-function printResult(r, i) {
-  console.log(`  ${i}. ${r.title || 'Untitled'}`);
-  console.log(`     ${r.url || ''}`);
-  if (r.content) {
-    const snippet = r.content.slice(0, 200);
-    console.log(`     ${snippet}${r.content.length > 200 ? '…' : ''}`);
-  }
-  if (r.engine) console.log(`     [${r.engine}]`);
+function printResult(result, index) {
+  console.log(`  ${index}. ${result.title || 'Untitled'}`);
+  console.log(`     ${result.url || ''}`);
+  if (typeof result.content === 'string' && result.content) console.log(`     ${result.content.slice(0, 200)}${result.content.length > 200 ? '…' : ''}`);
+  if (result.engine) console.log(`     [${result.engine}]`);
   console.log();
 }
 
-/** Run `total-recall remember` to save search results */
-async function rememberToTR(category, title, body, tags) {
-  const nodePath = TR_CLI;
-  const nodeBin = process.argv[0];
-  try {
-    const tagStr = Array.isArray(tags) ? tags.join(',') : tags;
-    const result = spawnSync(nodeBin, [nodePath, 'remember', category, `[${title}]\n\n${body.slice(0, 8000)}`, '--tags', tagStr], {
-      timeout: 15000, encoding: 'utf8',
-    });
-    return result.stdout || result.stderr || 'ok';
-  } catch (e) {
-    return `save failed: ${e.message}`;
-  }
+function printSearch(data) {
+  console.log(`\n Creative Search — "${data.query}"\n`);
+  console.log(`   Categories: ${data.categories}`);
+  console.log(`   Results: ${data.count}\n`);
+  if (data.unresponsive.length) console.log(`   Unresponsive engines: ${engineErrors(data.unresponsive)}`);
+  if (!data.count) console.log('No results found.');
+  data.results.forEach((result, i) => printResult(result, i + 1));
 }
 
-// ────────────────────────────────────────
+/** Only the explicit remember command calls the host memory writer. */
+function rememberToTR(title, body, tags) {
+  const cli = process.env.TR_CLI || (process.env.TR_PACKAGE_ROOT && path.join(process.env.TR_PACKAGE_ROOT, 'bin/total-recall.mjs'));
+  if (!cli) return { ok: false, exitCode: null, error: 'Total Recall CLI path unavailable; run through the native plugin host' };
+  try {
+    const result = spawnSync(process.execPath, [cli, 'remember', 'fact', `[${title}]\n\n${body.slice(0, 8000)}`, '--tags', tags], { timeout: 15000, encoding: 'utf8' });
+    const ok = !result.error && !result.signal && result.status === 0;
+    return { ok, exitCode: result.status, signal: result.signal || null, stdout: result.stdout || '', stderr: result.stderr || '',
+      ...(!ok ? { error: result.error?.message || (result.signal ? `Memory writer terminated by ${result.signal}` : `Memory writer exited ${result.status}`) } : {}) };
+  } catch (error) { return { ok: false, exitCode: null, error: error.message }; }
+}
+
 export async function run(argv) {
   const subcommand = argv[3] || 'help';
   const args = argv.slice(4);
+  const optionsEnd = args.indexOf('--');
+  const optionArgs = optionsEnd === -1 ? args : args.slice(0, optionsEnd);
+  const json = subcommand === '--json' || optionArgs.includes('--json');
+  if (['help', '--help', '-h', '--json'].includes(subcommand) || optionArgs.some(arg => ['--help', '-h'].includes(arg))) {
+    return finish({ ok: true, status: 'ok', usage: USAGE, commands: COMMANDS }, json, () => console.log(USAGE));
+  }
+  try {
+    if (!COMMANDS.includes(subcommand)) throw new Error(`Unknown subcommand: ${subcommand}`);
+    if (subcommand === 'config') return await configure([argv[0], argv[1], argv[2], ...args]);
+    const parsed = parseOptions(args, subcommand === 'query');
+    let query = parsed.terms.join(' ').trim();
+    if (['query', 'deep', 'remember'].includes(subcommand) && !query) throw new Error(`Usage: total-recall csearch ${subcommand} <terms> [--json]`);
+    if (['health', 'stats', 'engines'].includes(subcommand) && query) throw new Error(`${subcommand} does not accept search terms`);
+    let categories = parsed.categories;
+    if (subcommand === 'categories' && parsed.terms.length && parsed.terms[0] !== 'list') {
+      categories = parsed.terms[0];
+      query = parsed.terms.slice(1).join(' ').trim();
+      if (!query) throw new Error('Usage: total-recall csearch categories <cat1,cat2> <terms> [--json]');
+    } else if (subcommand === 'categories' && parsed.terms.length > 1) throw new Error('categories list does not accept search terms');
+    const cfg = await loadConfig();
+    categories ??= cfg.categories.join(',');
 
-  switch (subcommand) {
-    case 'config':
-      return configure([argv[0], argv[1], argv[2], ...argv.slice(4)]);
-
-    // ── query ──
-    case 'query': {
-      const cfg = await loadConfig();
-      let categories = (cfg.categories || ['general']).join(',');
-
-      // Extract --categories flag from args (can appear anywhere)
-      const catIdx = args.indexOf('--categories');
-      let searchArgs = args;
-      if (catIdx !== -1 && catIdx + 1 < args.length) {
-        categories = args[catIdx + 1];
-        searchArgs = [...args.slice(0, catIdx), ...args.slice(catIdx + 2)];
-      }
-      const searchQuery = searchArgs.join(' ');
-      if (!searchQuery) { console.error('Usage: total-recall csearch query [--categories <cats>] <search terms>'); process.exitCode = 1; return; }
-
-      const { results, unresponsive } = await searchSearXNG(searchQuery, {
-        categories, limit: cfg.maxResults || 15, lang: cfg.defaultLang || 'en',
-      });
-
-      if (results.length === 0) { console.log('No results found.'); return; }
-
-      console.log(`\n Creative Search — "${searchQuery}"\n`);
-      console.log(`   Categories: ${categories}`);
-      console.log(`   Results: ${results.length}${unresponsive.length ? ` (unresponsive engines: ${unresponsive.join(', ')})` : ''}\n`);
-      results.forEach((r, i) => printResult(r, i + 1));
-      return { data: { count: results.length, query: searchQuery, categories, unresponsive } };
-    }
-
-    // ── categories ──
-    case 'categories': {
-      // Positional: categories <cat1,cat2,...> <query>
-      // If only one argument or first arg doesn't contain comma, list available categories
-      if (args.length === 0 || args[0] === 'list') {
-        console.log('\n Available Search Categories\n');
-        console.log('  general      — Web search across all enabled engines');
-        console.log('  science      — arxiv, pubmed, semantic_scholar, crossref, springer, core');
-        console.log('  news         — bing news, google news, hackernews, reuters, brave news');
-        console.log('  images       — flickr, bing images, unsplash, wikicommons, devicons');
-        console.log('  videos       — google videos, bing videos');
-        console.log('  music        — soundcloud, spotify, deezer');
-        console.log('  it           — github, stackoverflow, pypi, docker hub, fdroid');
-        console.log('  files        — fdroid, docker hub');
-        console.log('  social media — hackernews, discourse');
-        console.log('\nUsage: total-recall csearch categories <cat1,cat2,...> <query>');
-        console.log('  e.g. total-recall csearch categories science,news "federated learning"');
-        return;
-      }
-      const cats = args[0];
-      const query = args.slice(1).join(' ');
-      if (!query) { console.error('Usage: total-recall csearch categories <cat1,cat2,...> <query>'); process.exitCode = 1; return; }
-
-      const { results, unresponsive } = await searchSearXNG(query, {
-        categories: cats, limit: 25,
-      });
-
-      if (results.length === 0) { console.log('No results found.'); return; }
-
-      console.log(`\n Creative Search — "${query}" in [${cats}]\n`);
-      console.log(`   Results: ${results.length}${unresponsive.length ? ` (unresponsive: ${unresponsive.join(', ')})` : ''}\n`);
-
-      // Group results by engine
-      const byEngine = {};
-      for (const r of results) {
-        const eng = r.engine || 'unknown';
-        if (!byEngine[eng]) byEngine[eng] = [];
-        byEngine[eng].push(r);
-      }
-      for (const [eng, items] of Object.entries(byEngine)) {
-        console.log(`  ── ${eng} (${items.length}) ──`);
-        for (const r of items.slice(0, 3)) {
-          console.log(`    • ${r.title || 'Untitled'}`);
-          console.log(`      ${r.url || ''}`);
+    switch (subcommand) {
+      case 'query':
+      case 'categories': {
+        if (subcommand === 'categories' && (!parsed.terms.length || parsed.terms[0] === 'list')) {
+          const available = await configuredEngines(cfg);
+          const data = { ok: true, status: available.categories.length ? 'ok' : 'empty', categories: available.categories };
+          return finish(data, json, () => {
+            console.log('Configured Search Categories\n');
+            available.categories.forEach(category => console.log(`  ${category}`));
+          });
         }
-        if (items.length > 3) console.log(`    … and ${items.length - 3} more`);
-        console.log();
+        const data = { query, categories, ...await searchSearXNG(query, { categories, config: cfg, limit: subcommand === 'categories' ? 25 : cfg.maxResults }) };
+        return finish(data, json, printSearch);
       }
-      return { data: { count: results.length, categories: cats, query, byEngine: Object.fromEntries(
-        Object.entries(byEngine).map(([k, v]) => [k, v.length])
-      ) } };
-    }
-
-    // ── deep ──
-    case 'deep': {
-      const topic = args.join(' ');
-      if (!topic) { console.error('Usage: total-recall csearch deep <research topic>'); process.exitCode = 1; return; }
-
-      console.log(`\n Deep Research: "${topic}"`);
-      console.log('   Phase 1: Initial search across science, general, and news categories...\n');
-
-      // Phase 1: Multi-category search
-      const categories = ['general', 'science', 'news'];
-      let allResults = [];
-      for (const cat of categories) {
-        const { results } = await searchSearXNG(topic, { categories: cat, limit: 10, lang: 'en' });
-        console.log(`   [${cat}] ${results.length} results`);
-        allResults = allResults.concat(results);
-      }
-
-      // Deduplicate by URL
-      const seen = new Set();
-      const unique = allResults.filter(r => {
-        const key = r.url || r.title || '';
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-
-      const top10 = unique.slice(0, 10);
-      console.log(`\n   Top ${top10.length} results (across all categories):\n`);
-      top10.forEach((r, i) => printResult(r, i + 1));
-
-      // Phase 2: Keyword extraction and follow-up search
-      const titles = top10.map(r => r.title || '');
-      const snippets = top10.map(r => r.content || '');
-      const keywords = extractKeywords([...titles, ...snippets], 5);
-
-      if (keywords.length > 0) {
-        console.log(`\n   Phase 2: Follow-up search with key terms: ${keywords.join(', ')}\n`);
-
-        let followUpResults = [];
-        for (const kw of keywords.slice(0, 3)) {
-          const { results } = await searchSearXNG(`${topic} ${kw}`, { categories: 'science,general', limit: 5, lang: 'en' });
-          console.log(`   [${kw}] ${results.length} results`);
-          followUpResults = followUpResults.concat(results);
-        }
-
-        // Deduplicate follow-ups
-        const followSeen = new Set();
-        const followUnique = followUpResults.filter(r => {
-          const key = r.url || r.title || '';
-          if (followSeen.has(key) || seen.has(key)) return false;
-          followSeen.add(key);
-          return true;
+      case 'health': {
+        const data = await probe('health', { categories: 'general', limit: 5, config: cfg });
+        return finish(data, json, () => {
+          console.log(`\n SearXNG is ${data.ok ? data.status === 'ok' ? 'healthy' : data.status === 'empty' ? 'reachable (no results)' : 'degraded' : 'unavailable'} (${data.ms}ms)\n`);
+          console.log(`   Results:  ${data.count ?? 0}`);
+          console.log(`   Engines:  ${data.engines?.join(', ') || 'none observed'}`);
+          if (data.unresponsive?.length) console.log(`   Unresponsive engines: ${engineErrors(data.unresponsive)}`);
+          if (!data.ok) console.error(data.error);
         });
-
-        const topFollow = followUnique.slice(0, 8);
-        if (topFollow.length > 0) {
-          console.log(`\n   Additional results from follow-up:\n`);
-          topFollow.forEach((r, i) => printResult(r, i + 1));
-        }
       }
-
-      // Phase 3: Compile report
-      const all = [...top10];
-      const report = [
-        `# Deep Research: ${topic}`,
-        ``,
-        `## Sources Found (${all.length})`,
-        ...all.map(r => `- [${r.title || 'Untitled'}](${r.url || ''}) — ${(r.content || '').slice(0, 120)}`),
-        ``,
-        `## Key Terms`,
-        keywords.length > 0 ? keywords.join(', ') : '(none extracted)',
-        ``,
-        `## Engines Used`,
-        [...new Set(all.map(r => r.engine).filter(Boolean))].join(', ') || 'unknown',
-      ].join('\n');
-
-      console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-      console.log(` Research Summary\n`);
-      console.log(`  Query: "${topic}"`);
-      console.log(`  Sources: ${all.length}`);
-      console.log(`  Engines: ${[...new Set(all.map(r => r.engine).filter(Boolean))].join(', ') || 'unknown'}`);
-      console.log(`  Key terms: ${keywords.join(', ') || '(none)'}`);
-
-      return { data: { query: topic, sources: all.length, keywords, engines: [...new Set(all.map(r => r.engine).filter(Boolean))] } };
-    }
-
-    // ── remember ──
-    case 'remember': {
-      const query = args.join(' ');
-      if (!query) { console.error('Usage: total-recall csearch remember <search terms>'); process.exitCode = 1; return; }
-
-      const cfg = await loadConfig();
-      const categories = (cfg.categories || ['general', 'science']).join(',');
-
-      const { results } = await searchSearXNG(query, {
-        categories, limit: Math.min(cfg.maxResults || 15, 50), lang: cfg.defaultLang || 'en',
-      });
-
-      if (results.length === 0) { console.log('No results found. Nothing to remember.'); return; }
-
-      // Format results as a structured research note
-      const timestamp = new Date().toISOString().split('T')[0];
-      const slug = query.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
-      const body = results.map((r, i) =>
-        `${i + 1}. [${r.title || 'Untitled'}](${r.url || ''})\n   ${(r.content || '').slice(0, 300)}`
-      ).join('\n\n');
-
-      const title = `Creative Search: ${query}`;
-      const tags = `csearch,${slug}`;
-
-      console.log(`\n Creative Search — saving to Total Recall memory\n`);
-      console.log(`   Query: "${query}"`);
-      console.log(`   Results: ${results.length}`);
-      console.log(`   Category: fact`);
-      console.log(`   Tags: ${tags}\n`);
-
-      const result = await rememberToTR('fact', title, body, tags);
-
-      if (result.includes('') || result.includes('created')) {
-        console.log(` Saved ${results.length} results to TR memory.`);
-        console.log(`   Search with: total-recall recall "${query}"`);
-      } else {
-        console.log(`  Save result: ${result.slice(0, 200)}`);
-        // Display results anyway even if save fails
-        console.log(`\n Results (not saved):\n`);
-        results.slice(0, 10).forEach((r, i) => printResult(r, i + 1));
-      }
-
-      return { data: { query, count: results.length, saved: !result.includes('fail') } };
-    }
-
-    // ── stats ──
-    case 'stats': {
-      console.log('\n Creative Search — Engine Statistics\n');
-
-      const testQueries = [
-        { category: 'general', query: 'technology', label: 'General Web' },
-        { category: 'science', query: 'machine learning', label: 'Science' },
-        { category: 'news', query: 'latest', label: 'News' },
-        { category: 'it', query: 'programming', label: 'Development' },
-        { category: 'images', query: 'nature', label: 'Images' },
-      ];
-
-      const engineStats = {};
-      for (const tq of testQueries) {
-        process.stdout.write(`   Testing ${tq.label}... `);
-        const start = Date.now();
-        try {
-          const { results } = await searchSearXNG(tq.query, { categories: tq.category, limit: 10 });
-          const ms = Date.now() - start;
-          const engSet = new Set();
-          for (const r of results) {
-            const eng = r.engine || 'unknown';
-            if (!engineStats[eng]) engineStats[eng] = { hits: 0, errors: 0, totalMs: 0, queries: [] };
-            engSet.add(eng);
+      case 'engines':
+      case 'stats': {
+        const probes = [];
+        for (const { label, ...options } of PROBES) probes.push({ label, ...await probe(options.query, { ...options, config: cfg, limit: 10 }) });
+        const summary = aggregate(probes);
+        if (subcommand === 'engines') return finish({ ...summary, count: summary.engines.length }, json, data => {
+          console.log('Observed engines from category search probes:\n');
+          data.engines.forEach(engine => console.log(`   ${engine}`));
+          for (const item of probes) {
+            if (!item.ok) console.error(`   ${item.label}: ${item.error}`);
+            else if (item.unresponsive.length) console.log(`   ${item.label}: ${engineErrors(item.unresponsive)}`);
           }
-          for (const eng of engSet) {
-            engineStats[eng].hits++;
-            engineStats[eng].totalMs += ms;
-            if (!engineStats[eng].queries.includes(tq.label)) engineStats[eng].queries.push(tq.label);
+          console.log(`\n   Total: ${data.count} observed engines; status: ${data.status}`);
+        });
+        const stats = Object.create(null);
+        const entry = engine => stats[engine] ??= { hits: 0, errors: 0, totalMs: 0, queries: [] };
+        for (const item of probes) {
+          for (const engine of item.engines || []) {
+            const row = entry(engine); row.hits++; row.totalMs += item.ms; row.queries.push(item.label);
           }
-          console.log(`${results.length} results in ${ms}ms (${[...engSet].join(', ') || 'none'})`);
-        } catch (e) {
-          console.log(`ERROR: ${e.message}`);
+          for (const engine of new Set((item.unresponsive || []).map(engineName))) entry(engine).errors++;
         }
+        return finish({ ...summary, stats }, json, () => {
+          console.log('Creative Search — Engine Statistics\n');
+          for (const item of probes) console.log(`   ${item.label}: ${item.ok ? `${item.count} results in ${item.ms}ms (${item.status})` : `ERROR: ${item.error}`}`);
+          console.log('\nEngine                     Hits  Errors  Avg ms');
+          for (const [engine, row] of Object.entries(stats).sort((a, b) => b[1].hits - a[1].hits)) {
+            console.log(`${engine.padEnd(27)}${String(row.hits).padEnd(6)}${String(row.errors).padEnd(8)}${row.hits ? Math.round(row.totalMs / row.hits) : '-'}`);
+          }
+          if (summary.unresponsive.length) console.log(`Unresponsive engines: ${engineErrors(summary.unresponsive)}`);
+          if (!summary.ok) console.error(summary.error);
+        });
       }
-
-      // Report
-      console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
-      console.log(` Engine Performance Summary\n`);
-      const sorted = Object.entries(engineStats).sort((a, b) => (b[1].hits) - (a[1].hits));
-      console.log(`  ${'Engine'.padEnd(25)} ${'Hits'.padEnd(6)} ${'Avg ms'.padEnd(8)} Categories`);
-      console.log(`  ${''.padEnd(25, '─')} ${''.padEnd(6, '─')} ${''.padEnd(8, '─')} ──────────`);
-      for (const [eng, st] of sorted) {
-        const avg = st.hits > 0 ? Math.round(st.totalMs / st.hits) : '-';
-        console.log(`  ${eng.padEnd(25)} ${String(st.hits).padEnd(6)} ${String(avg).padEnd(8)} ${st.queries.join(', ')}`);
+      case 'remember': {
+        const search = { query, categories, ...await searchSearXNG(query, { categories, config: cfg, limit: Math.min(cfg.maxResults, 50) }) };
+        if (!search.count) return finish({ ...search, saved: false }, json, () => console.log('No results found. Nothing to remember.'));
+        const slug = query.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
+        const body = search.results.map((result, i) => `${i + 1}. [${result.title || 'Untitled'}](${result.url || ''})\n   ${typeof result.content === 'string' ? result.content.slice(0, 300) : ''}`).join('\n\n');
+        const receipt = rememberToTR(`Creative Search: ${query}`, body, `csearch,${slug}`);
+        const data = { ...search, ok: receipt.ok, status: receipt.ok ? search.status : 'error', saved: receipt.ok, receipt,
+          ...(!receipt.ok ? { error: receipt.error } : {}) };
+        const exitCode = receipt.ok ? 0 : Number.isInteger(receipt.exitCode) && receipt.exitCode > 0 && receipt.exitCode < 256 ? receipt.exitCode : 1;
+        return finish(data, json, () => {
+          if (data.saved) console.log(`Saved ${search.count} results to TR memory.`);
+          else { console.error(`Save failed: ${receipt.error}${receipt.stderr ? `: ${receipt.stderr.trim()}` : ''}`); printSearch(search); }
+        }, exitCode);
       }
-      return { data: { engines: Object.keys(engineStats), stats: engineStats } };
-    }
-
-    // ── health ──
-    case 'health': {
-      const start = Date.now();
-      const { results, unresponsive } = await searchSearXNG('health', { categories: 'general', limit: 5 });
-      const ms = Date.now() - start;
-      const engines = new Set();
-      for (const r of results) {
-        for (const e of r.engines || []) engines.add(e);
-      }
-
-      console.log(`\n SearXNG is healthy (${ms}ms)\n`);
-      console.log(`   Results:  ${results.length}`);
-      console.log(`   Engines:  ${engines.size > 0 ? [...engines].join(', ') : 'unknown'}`);
-      if (unresponsive.length > 0) console.log(`     Unresponsive engines: ${unresponsive.join(', ')}`);
-      return { data: { ok: true, ms, results: results.length, engines: [...engines], unresponsive } };
-    }
-
-    // ── engines ──
-    case 'engines': {
-      console.log(' Active engines (inferred from multi-category search):\n');
-      const cats = ['general', 'science', 'news', 'it', 'images'];
-      const allEngines = new Set();
-      for (const cat of cats) {
-        const { results } = await searchSearXNG('test', { categories: cat, limit: 5 });
-        for (const r of results) {
-          for (const e of r.engines || []) allEngines.add(e);
+      case 'deep': {
+        const probes = [];
+        for (const category of ['general', 'science', 'news']) probes.push(await probe(query, { categories: category, limit: 10, config: cfg }));
+        const seen = new Set();
+        const unique = results => results.filter(result => {
+          const key = result.url || result.title;
+          if (!key || seen.has(key)) return false;
+          seen.add(key); return true;
+        });
+        const initial = unique(probes.flatMap(result => result.results || [])).slice(0, 10);
+        const keywords = extractKeywords(initial.flatMap(result => [result.title, result.content].filter(text => typeof text === 'string')), 5);
+        const followUps = [];
+        for (const keyword of keywords.slice(0, 3)) {
+          const next = await probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg });
+          probes.push(next); followUps.push(...next.results || []);
         }
+        const results = [...initial, ...unique(followUps).slice(0, 8)];
+        const summary = aggregate(probes);
+        const report = [
+          `# Deep Research: ${query}`, '', `Status: ${summary.status}`, '',
+          `## Sources Found (${results.length})`,
+          ...results.map(result => `- [${result.title || 'Untitled'}](${result.url || ''}) — ${typeof result.content === 'string' ? result.content.slice(0, 120) : ''}`),
+          '', '## Key Terms', keywords.join(', ') || '(none extracted)',
+          '', '## Observed Engines', observedEngines(results).join(', ') || '(none observed)',
+          ...probes.filter(result => !result.ok || result.unresponsive?.length).map(result => `\nProbe ${result.categories} / ${result.query}: ${result.error || engineErrors(result.unresponsive)}`),
+        ].join('\n');
+        return finish({ ...summary, query, results, count: results.length, sources: results.length, keywords, engines: observedEngines(results), report }, json, data => {
+          console.log(report);
+          if (!data.ok) console.error(data.error);
+        });
       }
-      const sorted = [...allEngines].sort();
-      for (const e of sorted) console.log(`   ${e}`);
-      console.log(`\n   Total: ${sorted.length} engines across ${cats.length} categories`);
-      return { data: { engines: sorted, count: sorted.length } };
     }
-
-    default:
-      console.log(`\n Creative Search — Total Recall Plugin\n`);
-      console.log('Usage:  total-recall csearch <subcommand> [args]\n');
-      console.log('  query [--categories <cats>] <terms>');
-      console.log('                           Search via SearXNG (default: general)');
-      console.log('  categories <cat1,cat2> <query>');
-      console.log('                           Search specific categories');
-      console.log('  categories list           List available categories');
-      console.log('  deep <topic>              Multi-step deep research');
-      console.log('  remember <terms>          Search + save results to TR memory');
-      console.log('  stats                     Engine performance statistics');
-      console.log('  health                    Check SearXNG health');
-      console.log('  engines                   List active engines across categories');
-      console.log('\nEnvironment:');
-      console.log('  SEARXNG_URL  (optional instance URL override; no default host)');
-      console.log('\nConfig: total-recall csearch config show|set <key> <value>|reset');
-      return;
+  } catch (error) {
+    return finish(failure(error, { ...(subcommand === 'remember' ? { saved: false } : {}) }), json);
   }
 }

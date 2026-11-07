@@ -35,6 +35,17 @@ describe('portable SearXNG settings', () => {
     expect(await generateContext()).toContain('configuration unavailable');
     expect(fetcher).not.toHaveBeenCalled();
   });
+  it('distinguishes clean empty searches from engine failures and partial results', async () => {
+    const config = validateConfig({ searxngUrl: 'https://search.example.test' });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [], unresponsive_engines: [['source', 'timeout']] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ results: [{ title: 'actual', engine: 'source' }], unresponsive_engines: [['other', 'timeout']] }) });
+    vi.stubGlobal('fetch', fetcher);
+    await expect(searchSearXNG('test', { config })).resolves.toMatchObject({ ok: true, status: 'empty', results: [] });
+    await expect(searchSearXNG('test', { config })).rejects.toThrow(/engines reported failures/);
+    await expect(searchSearXNG('test', { config })).resolves.toMatchObject({ ok: true, status: 'degraded', count: 1 });
+  });
   it('uses real configured engines and documented bang syntax rather than fictitious toggles', async () => {
     const config = validateConfig({ searxngUrl: 'https://search.example.test', engines: ['arxiv'] });
     const fetcher = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => ({ engines: [{ name: 'arxiv', categories: ['science'], enabled: true }], categories: ['science'] }) })

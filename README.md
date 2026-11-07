@@ -24,20 +24,21 @@ npx total-recall csearch stats
 
 ## Current verified limitations
 
-The audit reproduced failed writes reported as saved, healthy results despite timeout/zero results and generator output discarded by the host. Deep follow-up results are omitted from the final collection. UI sources invent engine/count/status values and fail the actual UI generator with 59 violations. A declared panel is not a functioning mount.
+An installed search and health probe returned results from the configured instance on November 5, with some engines unresponsive. Native `csearch query` currently prints text; `--json` is treated as query text. Memory receipt, structured output and selected-node task acceptance are tracked in the [owner project](docs/projects/in-progress/CREATIVE_SEARCH_CARD/CREATIVE_SEARCH_CARD_PROJECT_TRACKER.md).
 
-See PIC-009–014/PIC-022 in the [correction tracker](../../docs/projects/in-progress/PLUGIN_IMPLEMENTATION_CORRECTIONS/PLUGIN_IMPLEMENTATION_CORRECTIONS_PROJECT_TRACKER.md). Fresh installed CLI/state/task/UI proofs remain open. These examples do not establish live SearXNG readiness.
+## Installation boundary
 
-## Use it two ways
+Install as a Total Recall plugin and run `total-recall csearch`. Settings and memory use the Total Recall host. This repository does not declare a standalone brick.
 
-This plugin is a reusable brick, so a new project does not start from zero.
+## Using this from an agent
 
-**Add it to a project (for apps you build and ship).** From the project directory:
+Send web searches here when you want your own metasearch instance rather than a vendor's search tool. It needs a configured instance URL and has no default host.
 
-```sh
-total-recall plugin vendor https://github.com/gregiteen/tr-plugin-creative-search.git 
+```bash
+total-recall csearch health
+total-recall csearch query "<terms>"
+total-recall csearch deep "<topic>"
+total-recall csearch remember "<topic>"
 ```
 
-This copies the plugin's source, skills, tests and docs into `bricks/creative-search` and records it in `tr-bricks.json`. Your project then owns that code: edit it, test it in your own gates, and ship it with no runtime dependency on this plugin or on Total Recall. Combine as many bricks as the project needs. List them with `total-recall plugin bricks`.
-
-**Use it directly with Total Recall (for your own machines and workflow).** Install it with `total-recall plugin install https://github.com/gregiteen/tr-plugin-creative-search.git` and run `total-recall creative-search`. Manage its credentials with `total-recall auth secret` and its skills with `total-recall skill`.
+This plugin owns no raw commands.
