@@ -1,0 +1,44 @@
+# CREATIVE_SEARCH_CARD — Development Plan
+
+> **Project Prefix**: `CREATIVE_SEARCH_CARD`
+> **Kanban State**: 🏗️ In Progress
+> **Author**: Antigravity
+> **Date**: 2026-11-05
+> **Based on Architecture**: `CREATIVE_SEARCH_CARD_ARCHITECTURE.md`
+
+---
+
+## Phase 0: Audit & First Principles
+- [x] Complete comprehensive audit identifying cutesy branding ("Prism Scout"), terminal dump deck, and mock data fallbacks in `CREATIVE_SEARCH_CARD_AUDIT.md`.
+- [x] Complete PRD and Architecture specifications.
+
+## Capability verification before card acceptance
+
+1. Reconcile manifest, CLI help and JSON. Normalize query items, empty results and unavailable engines; separate current instance health from full engine coverage.
+2. Propagate memory writer and all-failed stats failures. Exercise success/failure/timeout with fixtures and confirm SSSS configuration readback.
+3. Return deduplicated deep-search results and citations from both passes. In a clean host install, run query, unavailable-instance and config replay checks; verify the host receives the context contribution and the selected-node task records its actual outcome.
+4. Verify that the functional card and settings mount, render the same data and failures, and persist configuration through the owner path.
+
+### FLEET-01 authorized backend execution
+
+1. Preserve the existing card and unrelated edits; record the passing 5-test owner baseline and locked-auth runtime limitation in the audit.
+2. Add shared option/output/error handling in `cli.mjs`. Return real query/category items, engine degradation and explicit empty/error states; make help side-effect-free.
+3. Repair child-memory status handling and aggregate failure semantics in health, stats and engines. Return deep research's report and deduplicated follow-up citations. Align owner CLI declarations/help and README with the implemented behavior without changing card code.
+4. Add `cli.spec.mjs` with mocked fetch/configuration and a fail-closed subprocess stub. Exercise JSON parseability, flag placement, empty/partial/all-failed responses, transport/format/timeout errors, memory exit/signal/spawn outcomes and deep follow-ups without real saves.
+5. Run the complete owner source suite in place on the Mac mini with one worker and no cache. Inspect raw results, source syntax and manifest consistency; append exact evidence and outstanding live gates to the tracker. Do not treat fixtures as installed-host or live-provider acceptance.
+
+## Phase 1: Card Implementation (`ui/card.js`)
+- [ ] Implement `CreativeSearchCard` extending `HTMLElement`.
+- [ ] Connect `this.host.run('health')` on mount; parse authentic latency and engine counts.
+- [ ] Implement category selection chips (`general`, `it`, `science`, `news`).
+- [ ] Implement query submission dispatches; parse and render structured result items with clickable links.
+- [ ] Remove all legacy terminal `<pre id="card-out">` blocks and pseudo-equalizers.
+
+## Phase 2: Testing & Syntax Validation
+- [ ] Validate card JavaScript syntax and Web Component registration.
+- [ ] Verify `csearch health` and `csearch query` integration through `this.host.run`.
+- Verify the normal owner suite after excluding generated skill fixtures. Cover clean empty results and empty results with upstream failures, then run the installed read-only query with structured output.
+
+## Phase 3: Live Visual Inspection
+- [ ] Rebuild frontend if necessary and trigger browser reload on `http://localhost:3000/plugins`.
+- [ ] Verify card displays authentic title "Creative Search", real latency (e.g. 1051ms), real engines list, and live search results.
