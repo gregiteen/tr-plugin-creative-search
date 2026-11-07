@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:10b692ff04746a338ac091b793f682acc100066c8cfaed005d4b968b4d77557b",
+  "claims": [
+    {
+      "id": "claim_6ee957a2fd3b492093060347d2e50394",
+      "statement": "OpenWiki ensures documentation reliability by requiring Claims to be backed by source evidence. This is enforced through canonical repository URIs such as `repo://README.md`.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:937911962b060e04b20997f4c408e6cbeaa368b0142ef2f7da48d8dc1d3c90e8"
+        }
+      ]
+    },
+    {
+      "id": "claim_aef44c01819b42a7ad0e967a1ca9dc6b",
+      "statement": "OpenWiki pages follow a consistent structure with frontmatter (e.g., `type`, `title`, `description`, `tags`) for better organization and retrieval.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:937911962b060e04b20997f4c408e6cbeaa368b0142ef2f7da48d8dc1d3c90e8"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc5ffdd56b15427fa40a1416e9754c2f",
+      "statement": "Documentation links directly to source files, enabling contextual understanding and traceability.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:937911962b060e04b20997f4c408e6cbeaa368b0142ef2f7da48d8dc1d3c90e8"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-07T04:00:19.047Z"
+  }
+}
