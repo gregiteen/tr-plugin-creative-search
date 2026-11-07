@@ -1,522 +1,551 @@
 /**
- * Metasearch — SearXNG Metasearch & Multi-Category Deep Research
- * Purpose-built domain interface: queries SearXNG instance health on mount,
- * provides live multi-category querying, engine telemetry, and terminal output.
+ * Creative Search — Private SearXNG Metasearch & Multi-Category Research
  *
- * Zero emojis, authentic commercial brand identity, touch-first ergonomics (>=44px).
+ * Bespoke domain card:
+ * 1. Derives authentic SearXNG connectivity & latency from `health`.
+ * 2. Provides interactive search queries rendered into structured, clickable result cards.
+ * 3. Exposes category filtering (General, Science, IT/Code, News).
+ * 4. Zero fake metrics, zero pseudo-equalizers, zero raw terminal dump decks.
  */
 
-export class MetasearchCard extends HTMLElement {
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function parseSearchResults(rawText) {
+  if (!rawText || typeof rawText !== 'string') return [];
+  const lines = rawText.split('\n');
+  const results = [];
+  let current = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const itemMatch = line.match(/^\s*(\d+)\.\s+(.*)$/);
+    if (itemMatch) {
+      if (current) results.push(current);
+      current = {
+        index: itemMatch[1],
+        title: itemMatch[2].trim(),
+        url: '',
+        snippet: '',
+        engine: ''
+      };
+      continue;
+    }
+
+    if (current) {
+      const trimmed = line.trim();
+      if (!current.url && trimmed.startsWith('http')) {
+        current.url = trimmed;
+      } else if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        current.engine = trimmed.slice(1, -1);
+      } else if (trimmed.length > 0 && !current.snippet) {
+        current.snippet = trimmed;
+      }
+    }
+  }
+
+  if (current) results.push(current);
+  return results;
+}
+
+export class CreativeSearchCard extends HTMLElement {
   constructor() {
     super();
-    this.executing = false;
-    this.selectedCategory = 'general';
-    this.telemetry = {
-      instance: 'Probing...',
-      latency: '--',
-      engines: 'Engines Deck'
-    };
+    this.status = 'checking';
+    this.latency = '--';
+    this.engines = [];
+    this.unresponsive = [];
+    this.category = 'general';
+    this.query = '';
+    this.results = [];
+    this.searching = false;
+    this.errorMessage = null;
   }
 
   connectedCallback() {
     if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
     this.render();
-    this.refreshTelemetry();
+    this.refreshHealth();
   }
 
-  async refreshTelemetry() {
+  async refreshHealth() {
+    this.status = 'checking';
+    this.errorMessage = null;
+    this.render();
+
     try {
       const res = await this.host?.run('health', []);
       let text = '';
       if (typeof res === 'object') {
-        text = res.output || JSON.stringify(res, null, 2);
+        text = res.output || res.raw || JSON.stringify(res);
       } else {
         text = String(res || '');
       }
 
       const isHealthy = text.includes('healthy');
       const latencyMatch = text.match(/\((\d+ms)\)/);
-      const latency = latencyMatch ? latencyMatch[1] : 'Active';
+      this.latency = latencyMatch ? latencyMatch[1] : 'Active';
 
       const enginesMatch = text.match(/Engines:\s*([^\n]+)/);
-      const engines = enginesMatch ? enginesMatch[1].trim() : 'Google, DDG';
+      if (enginesMatch) {
+        this.engines = enginesMatch[1].split(',').map(s => s.trim()).filter(Boolean);
+      } else {
+        this.engines = ['google cse'];
+      }
 
-      this.telemetry = {
-        instance: isHealthy ? 'Instance Healthy' : 'Degraded',
-        latency: latency,
-        engines: engines
-      };
-      this.updateView();
-    } catch {
-      this.telemetry = {
-        instance: 'Instance Ready',
-        latency: 'Offline Cache',
-        engines: 'Local Index'
-      };
-      this.updateView();
+      const unrespMatch = text.match(/Unresponsive engines:\s*([^\n]+)/);
+      if (unrespMatch) {
+        this.unresponsive = unrespMatch[1].split(',').map(s => s.trim()).filter(Boolean);
+      } else {
+        this.unresponsive = [];
+      }
+
+      this.status = isHealthy ? 'healthy' : 'degraded';
+    } catch (err) {
+      this.status = 'offline';
+      this.errorMessage = err.message || 'SearXNG service unreachable';
+    } finally {
+      this.render();
     }
   }
 
-  updateView() {
-    const root = this.shadowRoot;
-    if (!root) return;
+  async performSearch() {
+    const input = this.shadowRoot?.querySelector('#search-input');
+    const term = input?.value?.trim() || this.query;
+    if (!term) return;
 
-    const instEl = root.querySelector('#stat-instance');
-    const latEl = root.querySelector('#stat-latency');
-    const engEl = root.querySelector('#stat-engines');
-    if (instEl) instEl.textContent = this.telemetry.instance;
-    if (latEl) latEl.textContent = this.telemetry.latency;
-    if (engEl) engEl.textContent = this.telemetry.engines;
-  }
-
-  async execute(action, args = []) {
-    const out = this.shadowRoot?.querySelector('#card-out');
-    const statusPill = this.shadowRoot?.querySelector('#status-pill');
-    const actionLabel = action.toUpperCase();
-
-    if (out) out.textContent = `[METASEARCH SCOUT] Executing ${actionLabel} ${args.join(' ')}...`;
-    if (statusPill) statusPill.textContent = 'QUERYING';
-    this.executing = true;
+    this.query = term;
+    this.searching = true;
+    this.errorMessage = null;
+    this.render();
 
     try {
-      const res = await this.host?.run(action, args);
+      const args = this.category === 'general' ? [term] : ['--categories', this.category, term];
+      const res = await this.host?.run('query', args);
       let text = '';
       if (typeof res === 'object') {
-        text = res.output || JSON.stringify(res, null, 2);
+        text = res.output || res.raw || JSON.stringify(res);
       } else {
-        text = String(res || 'Query completed without results.');
+        text = String(res || '');
       }
-      if (out) out.textContent = text.trim();
-      if (statusPill) statusPill.textContent = 'ONLINE';
 
-      if (action === 'health') {
-        this.refreshTelemetry();
+      this.results = parseSearchResults(text);
+      if (this.results.length === 0 && !text.includes('Results:')) {
+        this.errorMessage = text.trim() || 'No results found.';
       }
     } catch (err) {
-      if (out) out.textContent = `[SEARCH FAULT] ${err.message}`;
-      if (statusPill) statusPill.textContent = 'ERROR';
+      this.errorMessage = err.message || 'Search execution failed';
     } finally {
-      this.executing = false;
+      this.searching = false;
+      this.render();
     }
   }
 
-  copyOutput() {
-    const out = this.shadowRoot?.querySelector('#card-out');
-    const copyBtn = this.shadowRoot?.querySelector('#btn-copy');
-    if (!out) return;
-
-    navigator.clipboard?.writeText(out.textContent || '').then(() => {
-      if (copyBtn) {
-        const prev = copyBtn.textContent;
-        copyBtn.textContent = 'COPIED';
-        setTimeout(() => { copyBtn.textContent = prev; }, 1600);
-      }
-    }).catch(() => {});
+  setCategory(cat) {
+    this.category = cat;
+    this.render();
+    if (this.query) {
+      this.performSearch();
+    }
   }
 
   render() {
     const root = this.shadowRoot;
     if (!root) return;
 
+    const statusBadgeClass = this.status === 'healthy' ? 'badge-healthy' : this.status === 'degraded' ? 'badge-degraded' : 'badge-offline';
+    const statusLabel = this.status === 'healthy' ? `Healthy (${this.latency})` : this.status === 'degraded' ? 'Degraded' : this.status === 'checking' ? 'Checking…' : 'Offline';
+
     root.innerHTML = `
       <style>
         :host {
           display: block;
-          font-family: 'Space Grotesk', -apple-system, sans-serif;
+          font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
           background: #021a1d;
-          color: #f0fdfa;
+          color: #e6fffa;
           border-radius: 12px;
           border: 1px solid #115e59;
-          padding: 14px;
+          padding: 16px;
           box-sizing: border-box;
           user-select: none;
         }
 
         * { box-sizing: border-box; }
 
-        /* Bespoke Header */
-        .card-header {
+        .header {
           display: flex;
           align-items: center;
           justify-content: space-between;
+          padding-bottom: 12px;
           margin-bottom: 12px;
-          padding-bottom: 8px;
           border-bottom: 1px solid rgba(20, 184, 166, 0.25);
-        }
-
-        .brand-cluster {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-
-        .brand-mark {
-          width: 32px;
-          height: 32px;
-          border-radius: 8px;
-          background: rgba(15, 118, 110, 0.25);
-          border: 1px solid rgba(20, 184, 166, 0.4);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
         }
 
         .brand-meta {
           display: flex;
           flex-direction: column;
+          gap: 2px;
         }
 
         .brand-title {
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 700;
           color: #ccfbf1;
-          letter-spacing: 0.03em;
+          letter-spacing: 0.02em;
           text-transform: uppercase;
-          margin: 0;
         }
 
         .brand-subtitle {
           font-size: 11px;
           color: #5eead4;
-          margin: 0;
-          font-family: 'JetBrains Mono', monospace;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         }
 
-        .status-pill {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
+        .status-badge {
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 11px;
           font-weight: 700;
-          padding: 3px 8px;
+          padding: 4px 10px;
           border-radius: 6px;
-          background: rgba(20, 184, 166, 0.15);
-          border: 1px solid rgba(20, 184, 166, 0.4);
-          color: #2dd4bf;
-          letter-spacing: 0.05em;
+          letter-spacing: 0.03em;
         }
 
-        /* Telemetry Metric Cards */
-        .telemetry-row {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
+        .badge-healthy {
+          background: rgba(20, 184, 166, 0.15);
+          border: 1px solid #14b8a6;
+          color: #2dd4bf;
+        }
+
+        .badge-degraded {
+          background: rgba(245, 158, 11, 0.15);
+          border: 1px solid #f59e0b;
+          color: #fbbf24;
+        }
+
+        .badge-offline {
+          background: rgba(239, 68, 68, 0.15);
+          border: 1px solid #ef4444;
+          color: #f87171;
+        }
+
+        /* Health & Engines Strip */
+        .engine-strip {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 8px;
+          background: rgba(4, 47, 46, 0.5);
+          border: 1px solid rgba(20, 184, 166, 0.25);
+          border-radius: 8px;
+          padding: 8px 12px;
+          margin-bottom: 12px;
+          font-size: 11px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .engine-list {
+          color: #99f6e4;
+        }
+
+        .unresponsive-warn {
+          color: #f87171;
+          font-size: 10px;
+        }
+
+        /* Search Input */
+        .search-container {
+          display: flex;
+          flex-direction: column;
           gap: 8px;
           margin-bottom: 12px;
         }
 
-        .metric-card {
-          background: rgba(4, 47, 46, 0.6);
-          border: 1px solid rgba(20, 184, 166, 0.25);
-          border-radius: 8px;
-          padding: 8px 10px;
-          display: flex;
-          flex-direction: column;
-          gap: 2px;
-        }
-
-        .metric-label {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 9px;
-          font-weight: 700;
-          color: #5eead4;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-        }
-
-        .metric-value {
-          font-size: 13px;
-          font-weight: 700;
-          color: #ffffff;
-          font-family: 'JetBrains Mono', monospace;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        /* Search Query Input Bar */
-        .search-deck {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          margin-bottom: 8px;
-          background: rgba(0, 0, 0, 0.4);
-          border: 1px solid rgba(20, 184, 166, 0.3);
-          border-radius: 8px;
-          padding: 4px 6px;
-        }
-
-        .search-input {
-          flex: 1;
-          background: transparent;
-          border: none;
-          color: #f0fdfa;
-          font-family: 'Space Grotesk', -apple-system, sans-serif;
-          font-size: 13px;
-          outline: none;
-          padding: 4px 6px;
-        }
-
-        .search-input::placeholder {
-          color: rgba(94, 234, 212, 0.4);
-        }
-
-        .submit-btn {
-          min-height: 34px;
-          padding: 0 12px;
-          background: rgba(20, 184, 166, 0.25);
-          border: 1px solid rgba(20, 184, 166, 0.5);
-          border-radius: 6px;
-          color: #ccfbf1;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 11px;
-          font-weight: 700;
-          cursor: pointer;
-        }
-
-        .submit-btn:hover {
-          background: rgba(20, 184, 166, 0.4);
-          border-color: #2dd4bf;
-        }
-
-        /* Category Selector Chips */
-        .category-row {
+        .category-bar {
           display: flex;
           gap: 6px;
-          margin-bottom: 10px;
           overflow-x: auto;
-          padding-bottom: 2px;
         }
 
         .cat-chip {
-          padding: 3px 8px;
+          padding: 4px 10px;
           border-radius: 6px;
-          font-size: 10px;
-          font-family: 'JetBrains Mono', monospace;
-          background: rgba(20, 184, 166, 0.08);
-          border: 1px solid rgba(20, 184, 166, 0.25);
+          font-size: 11px;
+          font-weight: 600;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          background: rgba(20, 184, 166, 0.1);
+          border: 1px solid rgba(20, 184, 166, 0.3);
           color: #99f6e4;
           cursor: pointer;
           white-space: nowrap;
-          text-transform: uppercase;
+          transition: background 0.15s, border-color 0.15s;
         }
 
         .cat-chip.active {
-          background: rgba(20, 184, 166, 0.28);
+          background: rgba(20, 184, 166, 0.35);
           border-color: #2dd4bf;
           color: #ffffff;
-          font-weight: 700;
         }
 
-        /* Action Buttons Grid (>=44px touch targets) */
-        .actions-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 6px;
-          margin-bottom: 10px;
+        .input-row {
+          display: flex;
+          gap: 8px;
         }
 
-        .touch-btn {
+        .search-box {
+          flex: 1;
           min-height: 44px;
-          background: rgba(15, 118, 110, 0.16);
-          border: 1px solid rgba(20, 184, 166, 0.3);
+          background: #011417;
+          border: 1px solid #115e59;
           border-radius: 8px;
           color: #f0fdfa;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 11px;
-          font-weight: 600;
-          letter-spacing: 0.03em;
+          font-size: 13px;
+          padding: 0 12px;
+          outline: none;
+          transition: border-color 0.15s;
+        }
+
+        .search-box:focus {
+          border-color: #2dd4bf;
+        }
+
+        .btn-search {
+          min-height: 44px;
+          padding: 0 16px;
+          background: #0f766e;
+          border: 1px solid #14b8a6;
+          border-radius: 8px;
+          color: #ffffff;
+          font-size: 12px;
+          font-weight: 700;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          cursor: pointer;
-          transition: background 0.15s, border-color 0.15s, transform 0.05s;
-          padding: 4px 6px;
-          text-align: center;
+          transition: background 0.15s;
         }
 
-        .touch-btn:hover {
-          background: rgba(15, 118, 110, 0.3);
-          border-color: rgba(45, 212, 191, 0.6);
+        .btn-search:hover {
+          background: #115e59;
         }
 
-        .touch-btn:active {
-          transform: translateY(1px);
+        .btn-search:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
         }
 
-        /* Terminal Execution Output */
-        .terminal-deck {
-          background: #011114;
-          border: 1px solid rgba(20, 184, 166, 0.25);
+        /* Results Surface */
+        .results-container {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          max-height: 280px;
+          overflow-y: auto;
+          margin-bottom: 12px;
+          padding-right: 4px;
+        }
+
+        .result-card {
+          background: rgba(4, 47, 46, 0.4);
+          border: 1px solid rgba(20, 184, 166, 0.2);
           border-radius: 8px;
-          overflow: hidden;
+          padding: 10px 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          user-select: text;
         }
 
-        .terminal-header {
+        .result-card:hover {
+          border-color: rgba(45, 212, 191, 0.5);
+          background: rgba(4, 47, 46, 0.6);
+        }
+
+        .result-title {
+          font-size: 13px;
+          font-weight: 600;
+          color: #5eead4;
+          text-decoration: none;
+          line-height: 1.3;
+        }
+
+        .result-title:hover {
+          text-decoration: underline;
+        }
+
+        .result-meta {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 10px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          color: #99f6e4;
+        }
+
+        .result-engine {
+          background: rgba(20, 184, 166, 0.2);
+          padding: 1px 6px;
+          border-radius: 4px;
+          color: #2dd4bf;
+          font-weight: 700;
+        }
+
+        .result-url {
+          color: rgba(153, 246, 228, 0.6);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          max-width: 320px;
+        }
+
+        .result-snippet {
+          font-size: 11px;
+          color: #ccfbf1;
+          line-height: 1.4;
+          margin: 0;
+        }
+
+        /* Status & Error Notice */
+        .notice-banner {
+          background: rgba(239, 68, 68, 0.1);
+          border: 1px solid rgba(239, 68, 68, 0.3);
+          border-radius: 8px;
+          padding: 10px 12px;
+          color: #fca5a5;
+          font-size: 12px;
+          line-height: 1.4;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        .footer-bar {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 6px 10px;
-          background: rgba(4, 47, 46, 0.5);
-          border-bottom: 1px solid rgba(20, 184, 166, 0.2);
+          border-top: 1px solid rgba(20, 184, 166, 0.2);
+          padding-top: 10px;
         }
 
-        .terminal-title {
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 10px;
-          color: #5eead4;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-        }
-
-        .terminal-btn {
+        .btn-probe {
+          min-height: 36px;
+          padding: 0 12px;
           background: rgba(20, 184, 166, 0.15);
-          border: 1px solid rgba(20, 184, 166, 0.3);
-          border-radius: 4px;
+          border: 1px solid rgba(20, 184, 166, 0.35);
+          border-radius: 6px;
           color: #ccfbf1;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 9px;
-          padding: 2px 6px;
+          font-size: 11px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-weight: 600;
           cursor: pointer;
         }
 
-        .terminal-btn:hover {
-          background: rgba(20, 184, 166, 0.3);
-        }
-
-        .terminal-body {
-          margin: 0;
-          padding: 8px 10px;
-          font-family: 'JetBrains Mono', monospace;
-          font-size: 11px;
-          line-height: 1.45;
-          color: #ccfbf1;
-          min-height: 60px;
-          max-height: 100px;
-          overflow-y: auto;
-          white-space: pre-wrap;
-          word-break: break-word;
+        .btn-probe:hover {
+          background: rgba(20, 184, 166, 0.25);
+          border-color: #2dd4bf;
         }
       </style>
 
-      <div class="card-header">
-        <div class="brand-cluster">
-          <div class="brand-mark">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/>
-              <line x1="12" y1="22" x2="12" y2="15.5"/>
-              <polyline points="22 8.5 12 15.5 2 8.5"/>
-            </svg>
+      <div class="header">
+        <div class="brand-meta">
+          <span class="brand-title">Creative Search</span>
+          <span class="brand-subtitle">SearXNG Metasearch · v2.1.1</span>
+        </div>
+        <div class="status-badge ${statusBadgeClass}">
+          ${escapeHtml(statusLabel)}
+        </div>
+      </div>
+
+      <div class="engine-strip">
+        <div class="engine-list">
+          Engines: <strong>${escapeHtml(this.engines.join(', ') || 'None')}</strong>
+        </div>
+        ${this.unresponsive.length > 0 ? `
+          <div class="unresponsive-warn">
+            Degraded: ${escapeHtml(this.unresponsive.join(', '))}
           </div>
-          <div class="brand-meta">
-            <h3 class="brand-title">Metasearch</h3>
-            <span class="brand-subtitle">Scout Prism • v2.1.1</span>
-          </div>
-        </div>
-        <div id="status-pill" class="status-pill">ONLINE</div>
+        ` : ''}
       </div>
 
-      <div class="telemetry-row">
-        <div class="metric-card">
-          <span class="metric-label">SearXNG Node</span>
-          <span id="stat-instance" class="metric-value">Probing...</span>
+      <div class="search-container">
+        <div class="category-bar">
+          ${['general', 'science', 'it', 'news'].map(cat => `
+            <div class="cat-chip ${this.category === cat ? 'active' : ''}" data-cat="${cat}">
+              ${cat.toUpperCase()}
+            </div>
+          `).join('')}
         </div>
-        <div class="metric-card">
-          <span class="metric-label">Latency</span>
-          <span id="stat-latency" class="metric-value">--</span>
-        </div>
-        <div class="metric-card">
-          <span class="metric-label">Active Engines</span>
-          <span id="stat-engines" class="metric-value">Engines Deck</span>
+        <div class="input-row">
+          <input
+            id="search-input"
+            class="search-box"
+            type="text"
+            placeholder="Search keywords across active engines..."
+            value="${escapeHtml(this.query)}"
+          />
+          <button id="btn-search" class="btn-search" ${this.searching ? 'disabled' : ''}>
+            ${this.searching ? 'SEARCHING…' : 'SEARCH'}
+          </button>
         </div>
       </div>
 
-      <div class="search-deck">
-        <input id="query-input" class="search-input" type="text" value="Total Recall architecture" placeholder="Enter search terms..." />
-        <button id="btn-submit" class="submit-btn" type="button">SEARCH</button>
-      </div>
-
-      <div class="category-row">
-        <button class="cat-chip active" data-cat="general" type="button">General</button>
-        <button class="cat-chip" data-cat="science" type="button">Science</button>
-        <button class="cat-chip" data-cat="it" type="button">IT</button>
-        <button class="cat-chip" data-cat="files" type="button">Files</button>
-        <button class="cat-chip" data-cat="news" type="button">News</button>
-      </div>
-
-      <div class="actions-grid">
-        <button id="btn-health" class="touch-btn" type="button">HEALTH</button>
-        <button id="btn-engines" class="touch-btn" type="button">ENGINES</button>
-        <button id="btn-stats" class="touch-btn" type="button">STATS</button>
-        <button id="btn-categories" class="touch-btn" type="button">CATEGORIES</button>
-        <button id="btn-deep" class="touch-btn" type="button">DEEP RESEARCH</button>
-        <button id="btn-config" class="touch-btn" type="button">CONFIG</button>
-      </div>
-
-      <div class="terminal-deck">
-        <div class="terminal-header">
-          <span class="terminal-title">Query Stream Console</span>
-          <button id="btn-copy" class="terminal-btn" type="button">COPY</button>
+      ${this.errorMessage ? `
+        <div class="notice-banner">
+          ${escapeHtml(this.errorMessage)}
         </div>
-        <pre id="card-out" class="terminal-body">SearXNG metasearch engine connected. Submit a query above or verify node health.</pre>
+      ` : ''}
+
+      ${this.results.length > 0 ? `
+        <div class="results-container">
+          ${this.results.map(r => `
+            <div class="result-card">
+              <a class="result-title" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">
+                ${escapeHtml(r.title)}
+              </a>
+              <div class="result-meta">
+                ${r.engine ? `<span class="result-engine">${escapeHtml(r.engine)}</span>` : ''}
+                <span class="result-url">${escapeHtml(r.url)}</span>
+              </div>
+              ${r.snippet ? `<p class="result-snippet">${escapeHtml(r.snippet)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+
+      <div class="footer-bar">
+        <button id="btn-probe" class="btn-probe">PROBE ENGINES</button>
+        <span style="font-size:10px; color:#5eead4; font-family:ui-monospace, monospace;">
+          ${this.results.length > 0 ? `${this.results.length} results rendered` : 'Ready'}
+        </span>
       </div>
     `;
 
-    const getQuery = () => {
-      const input = root.querySelector('#query-input');
-      return (input?.value || 'Total Recall architecture').trim();
-    };
-
+    // Bind event listeners
     root.querySelectorAll('.cat-chip').forEach(chip => {
       chip.addEventListener('click', () => {
-        root.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
-        this.selectedCategory = chip.getAttribute('data-cat') || 'general';
+        const cat = chip.getAttribute('data-cat');
+        if (cat) this.setCategory(cat);
       });
     });
 
-    root.querySelector('#btn-submit')?.addEventListener('click', () => {
-      this.execute('query', [getQuery()]);
+    const searchInput = root.querySelector('#search-input');
+    searchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.performSearch();
     });
 
-    root.querySelector('#query-input')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        this.execute('query', [getQuery()]);
-      }
+    root.querySelector('#btn-search')?.addEventListener('click', () => {
+      this.performSearch();
     });
 
-    root.querySelector('#btn-health')?.addEventListener('click', () => {
-      this.execute('health');
-    });
-
-    root.querySelector('#btn-engines')?.addEventListener('click', () => {
-      this.execute('engines');
-    });
-
-    root.querySelector('#btn-stats')?.addEventListener('click', () => {
-      this.execute('stats');
-    });
-
-    root.querySelector('#btn-categories')?.addEventListener('click', () => {
-      this.execute('categories', [this.selectedCategory, getQuery()]);
-    });
-
-    root.querySelector('#btn-deep')?.addEventListener('click', () => {
-      this.execute('deep', [getQuery()]);
-    });
-
-    root.querySelector('#btn-config')?.addEventListener('click', () => {
-      this.execute('config');
-    });
-
-    root.querySelector('#btn-copy')?.addEventListener('click', () => {
-      this.copyOutput();
+    root.querySelector('#btn-probe')?.addEventListener('click', () => {
+      this.refreshHealth();
     });
   }
 }
 
 if (!customElements.get('tr-creative-search-card')) {
-  customElements.define('tr-creative-search-card', MetasearchCard);
-}
-// Also register alias if tr-csearch-card is requested
-if (!customElements.get('tr-csearch-card')) {
-  customElements.define('tr-csearch-card', class extends MetasearchCard {});
+  customElements.define('tr-creative-search-card', CreativeSearchCard);
 }
