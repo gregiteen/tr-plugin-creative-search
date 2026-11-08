@@ -49,6 +49,11 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 
 ---
 
+## Source Desk
+
+- [x] CS-H01 Ship the native Home, owner design and eight-operation block coverage.
+- [x] CS-H02 Verify the CLI pointers, native Home, creator and package.
+
 ## Action Log
 
 | Timestamp | Actor | Action | Outcome | Evidence |
@@ -60,3 +65,5 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 | 2026-11-05T23:20:00Z | Codex | Recorded the operator's FLEET-01 scope and implementation/verification plan in AUDIT → PRD → ARCHITECTURE → DEVELOPMENT_PLAN → PROJECT_TRACKER before source changes | Backend and CLI work authorized; cards/unrelated edits preserved; live gates stay open | These five owner documents |
 | 2026-11-05T23:27Z | Codex | Resumed the source changes after a managed dispatch timeout | Normal gate discovers 16 generated suites. Track discovery and provider-controlled stats keys before patching. | Audit and `npm test` in an isolated home |
 | 2026-11-05T23:29Z | Codex | Verify machine-readable results and degraded/empty/error handling | Owner `npm test` 6/6. Installed `csearch query 'Node.js readline createInterface' --json` returned the exact query, 15 actual results, three unresponsive engines, `degraded`, and exit 0. Live memory-save and recurring proofs remain open. | Mac mini installed CLI and `config.spec.mjs` |
+| 2026-11-08T10:29:40Z | Codex | Audited native Home requirements before source edits | 6/6 baseline owner tests. Documented existing operation scopes, output boundaries and aggregate deadlines. | [Native Home audit](CREATIVE_SEARCH_CARD_AUDIT.md#native-home-audit-2026-11-08) |
+| 2026-11-08T10:35:28Z | Codex | Verified Source Desk against the installed owner CLI and disposable loopback service | 6/6 owner tests, 10/10 creator checks, four blocks covering 8/8 operations, all 21 bound fields resolved. Native Home mounted and completed keyboard category lookup and settings read. HTML-like titles stayed text and displayed URLs omitted query and fragment. Multi-probe commands validated the selected engines once. | `npm test`, `npm pack --dry-run`, `record.mjs --home`, `plugin chunks coverage` |

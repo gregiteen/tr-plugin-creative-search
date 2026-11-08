@@ -42,3 +42,9 @@
 ## Phase 3: Live Visual Inspection
 - [ ] Rebuild frontend if necessary and trigger browser reload on `http://localhost:3000/plugins`.
 - [ ] Verify card displays authentic title "Creative Search", real latency (e.g. 1051ms), real engines list, and live search results.
+
+## Native Home replacement
+
+1. Declare appropriate browser operation limits and retire the card. Keep all eight owner CLI operations.
+2. Hand-author the Source Desk, root design and semantic search, research, diagnostics and storage blocks.
+3. Verify the owner suite, installed read-only command data with a disposable loopback search service, the mounted Home, candidate creator and npm pack.
