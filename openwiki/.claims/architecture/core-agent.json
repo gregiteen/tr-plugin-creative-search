@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:b386fad8d2c03e49fa1b025130ba67a8eef43401fb98b7409f88b7b2a535cb65",
+  "claims": [
+    {
+      "id": "claim_d4a8f44b56ab480b9bf43b17781bf663",
+      "statement": "The core agent system is the foundation of OpenWiki's autonomous capabilities, providing the runtime environment for skills execution, memory management, and task coordination.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/docs/ssss-spec.md",
+          "version": "repo-file-v1:sha256:cc319e78b1b568651d5717695348363349d502c0e20663da9858369022ddfc3b"
+        },
+        {
+          "resource": "repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/src/kernel.mjs",
+          "version": "repo-file-v1:sha256:dcb9055593534a2ddab6928d38e1aa7f59a001e02624e3b627dd0e386adef9f9"
+        }
+      ]
+    },
+    {
+      "id": "claim_de608b5110ed4554a94beadfae4f9b0b",
+      "statement": "The kernel serves as the central execution environment, managing skill lifecycle, memory access, security boundaries, and event processing.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/src/kernel.mjs",
+          "version": "repo-file-v1:sha256:dcb9055593534a2ddab6928d38e1aa7f59a001e02624e3b627dd0e386adef9f9"
+        }
+      ]
+    },
+    {
+      "id": "claim_84f03855685b4fdf8fdadf2eb9bff444",
+      "statement": "The skills system provides modular capabilities including built-in core skills, discovery mechanisms, and execution sandboxing.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/total-recall/memory-derived/plugin-inventory.json",
+          "version": "repo-file-v1:sha256:f70e86781e3d0fbe9d352f0eebb6f4519665c714ee2807cee69422a02f4233e9"
+        },
+        {
+          "resource": "repo://.agent/skills/total-recall/modules/skill-deploy/scripts/scan-skill.mjs",
+          "version": "repo-file-v1:sha256:508a8be58b96f897eec961ea41cf585cfbd628afbe614eea5157140878a05dd6"
+        }
+      ]
+    },
+    {
+      "id": "claim_fa032841dcfa4ccc8aa8341197fd3bca",
+      "statement": "The memory system handles persistent storage and retrieval including short-term working memory, long-term knowledge storage, and indexing.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/total-recall/memory-derived/local-search.json",
+          "version": "repo-file-v1:sha256:277acce964554ae36fde17c2ca8b9571f314aed9e51f6c0813542ca9c8312795"
+        },
+        {
+          "resource": "repo://.agent/skills/total-recall/references/memory.md",
+          "version": "repo-file-v1:sha256:fdbb178fdbac2551f8a3c911f9718bad0fa2753d548691d7e333b53bf0c9508d"
+        }
+      ]
+    },
+    {
+      "id": "claim_bad67cc513bc49848833d3f940897fa5",
+      "statement": "The execution engine manages task scheduling, concurrency, and error handling.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/scripts/conformance.mjs",
+          "version": "repo-file-v1:sha256:d7cd074995f8c38bdfad549607a3574a7f5b56b69ea31404ceb0a115e044b924"
+        },
+        {
+          "resource": "repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/src/engine.mjs",
+          "version": "repo-file-v1:sha256:27d02aa7ded1a00b5e0075f860fa5a0f6aa29a26dbdf4846b537b243cd5200ae"
+        }
+      ]
+    },
+    {
+      "id": "claim_48f2960fc1604f64a21f9dff57a66ba8",
+      "statement": "The security model implements skill sandboxing, memory access controls, and operation auditing.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/total-recall/references/security.md",
+          "version": "repo-file-v1:sha256:2e801f6eba5b4a07da58eb47612f7fc22805ed066567bce1e8a76c657bd718f6"
+        },
+        {
+          "resource": "repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/src/authorization.mjs",
+          "version": "repo-file-v1:sha256:1e77e3699f311e1783a38a4a65a876a4c9c0505340ae35e4e79fc774ae9aa157"
+        }
+      ]
+    },
+    {
+      "id": "claim_4728958c9d2841ea87687ea5172ce89a",
+      "statement": "The agent manages lifecycle operations including startup, skill hot-loading, and graceful shutdown.",
+      "evidence": [
+        {
+          "resource": "repo://.agent/skills/total-recall/memory-vault/invariants/operating-instructions.md",
+          "version": "repo-file-v1:sha256:7c6ad5f3f6efa2e41cdcc786712fd9d45dcbefa92dcd11b883c1f038212f3be3"
+        },
+        {
+          "resource": "repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/scripts/cmd-new.mjs",
+          "version": "repo-file-v1:sha256:f3aae7e8f18c99753edb9a7654f1d91414b9b84631eacea3257a71bcb41d463e"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.7.3",
+    "at": "2026-11-10T00:02:51.955Z"
+  }
+}
