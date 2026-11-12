@@ -39,6 +39,7 @@ Usage: total-recall csearch <subcommand> [args] [--json]
 --json emits one structured object. Use -- to search for literal option tokens.
 --help / -h shows help without reading settings or making requests.
 SEARXNG_URL optionally overrides the configured instance (no default host).
+The shared Auth SEARXNG_URL record is used when no explicit instance is set.
 TR_CLI optionally selects the native Total Recall CLI file for explicit saves.`;
 
 function fail(message, data = {}) {
@@ -97,7 +98,7 @@ async function engineSelection(config) {
 /** A clean empty response differs from an empty response with engine failures. */
 export async function searchSearXNG(query, { categories, lang, limit, config, selection } = {}) {
   const cfg = config || await loadConfig();
-  if (!cfg.searxngUrl) throw new Error('Configure your instance with csearch config set searxngUrl <URL>, or SEARXNG_URL');
+  if (!cfg.searxngUrl) throw new Error('Configure your search instance in Creative Search settings or shared Auth');
   const selectedQuery = await (selection ?? engineSelection(cfg)) + query;
   const params = new URLSearchParams({ q: selectedQuery, format: 'json', language: lang || cfg.defaultLang || 'en' });
   if (categories) params.set('categories', (Array.isArray(categories) ? categories : categories.split(',')).map(cat => cat.trim()).join(','));

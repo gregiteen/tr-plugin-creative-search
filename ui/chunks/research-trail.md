@@ -7,6 +7,7 @@ description: Compare category searches and follow-up sources in a single researc
 timestamp: "2026-11-08T10:33:00Z"
 intents: [do deeper research, discover follow-up sources, review cross-category research]
 surfaces: [page, right]
+panel: home
 operations: [deep]
 data: ["deep:/status", "deep:/sources", "deep:/engines", "deep:/probes/0/categories"]
 ---

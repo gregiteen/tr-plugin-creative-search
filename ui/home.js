@@ -145,7 +145,13 @@ class CreativeSearchHome extends HTMLElement {
     let values;
     let message;
     if (command === 'config') {
-      values = ['Language · ' + data.defaultLang, 'Result limit · ' + data.maxResults, 'Request timeout · ' + data.timeoutMs + ' ms'];
+      const sources = { auth: 'Shared Auth', settings: 'Plugin settings', environment: 'Runtime environment' };
+      values = [
+        'Endpoint · ' + (data.endpointConfigured ? sources[data.endpointSource] || 'Configured' : 'Not configured'),
+        'Language · ' + data.defaultLang,
+        'Result limit · ' + data.maxResults,
+        'Request timeout · ' + data.timeoutMs + ' ms',
+      ];
       message = 'Current search settings.';
     } else if (command === 'stats') {
       values = data.probes.map(probe => probe.label + ' · ' + probe.status + ' · ' + probe.ms + ' ms');

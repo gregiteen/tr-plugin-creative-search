@@ -59,11 +59,41 @@ async function hostApi({ packageRoot = process.env.TR_PACKAGE_ROOT, projectRoot 
   return { plugin: installed, store };
 }
 
-export async function loadConfig(host) {
+async function readSharedEndpoint({ packageRoot = process.env.TR_PACKAGE_ROOT, projectRoot } = {}) {
+  try {
+    const { loadPluginModule } = await import(pathToFileURL(path.join(packageRoot, 'src/core/plugin-runtime.mjs')).href);
+    const scope = { activeRequired: true, projectRoot };
+    const { hostSecretsBrainDir } = await loadPluginModule('auth', 'host-secrets-store', scope);
+    const { getSecret } = await loadPluginModule('auth', 'secrets-store', scope);
+    const result = await getSecret(hostSecretsBrainDir(), 'SEARXNG_URL', { actor: 'creative-search', action: 'use' });
+    return result.found ? result.value : '';
+  } catch {
+    throw new Error('Could not read the shared search endpoint from Auth');
+  }
+}
+
+export async function resolveSearchSettings(settings, envEndpoint, readEndpoint) {
+  const configured = validateConfig({ ...settings, ...(envEndpoint ? { searxngUrl: envEndpoint } : {}) });
+  if (configured.searxngUrl) {
+    return { config: configured, endpointSource: envEndpoint ? 'environment' : 'settings' };
+  }
+  const endpoint = await readEndpoint();
+  try {
+    return { config: validateConfig({ ...configured, searxngUrl: endpoint }), endpointSource: endpoint ? 'auth' : 'unset' };
+  } catch {
+    throw new Error('Auth contains an invalid search endpoint');
+  }
+}
+
+async function readSettings(host) {
   const { plugin, store } = await hostApi(host);
   const raw = store.readPluginRecord(plugin)?.search_config || {};
   const config = Object.fromEntries(Object.entries(raw).filter(([k]) => Object.hasOwn(DEFAULTS, k)));
-  return validateConfig({ ...config, ...(process.env.SEARXNG_URL ? { searxngUrl: process.env.SEARXNG_URL } : {}) });
+  return resolveSearchSettings(config, process.env.SEARXNG_URL, () => readSharedEndpoint(host));
+}
+
+export async function loadConfig(host) {
+  return (await readSettings(host)).config;
 }
 
 export async function saveConfig(config, host) {
@@ -88,7 +118,13 @@ export async function run(argv) {
   const json = argv.includes('--json');
   switch (sub) {
     case 'show': {
-      const c = await loadConfig();
+      const { config, endpointSource } = await readSettings();
+      const c = {
+        ...config,
+        searxngUrl: endpointSource === 'auth' ? '' : config.searxngUrl,
+        endpointSource,
+        endpointConfigured: Boolean(config.searxngUrl),
+      };
       if (json) { console.log(JSON.stringify(c)); return { data: c }; }
       console.log('\n  Creative Search — Configuration\n');
       for (const [k, v] of Object.entries(c)) {

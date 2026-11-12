@@ -1,11 +1,24 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { validateConfig, configuredEngines } from './config.mjs';
+import { validateConfig, configuredEngines, resolveSearchSettings } from './config.mjs';
 import { searchSearXNG } from './cli.mjs';
 import { generateContext } from './generator.mjs';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('portable SearXNG settings', () => {
+  it('reads shared Auth only when the operator has not set a search endpoint', async () => {
+    const readEndpoint = vi.fn().mockResolvedValue('https://auth-search.example.org/');
+    const settings = { searxngUrl: 'https://settings-search.example.org' };
+    await expect(resolveSearchSettings(settings, 'https://env-search.example.org', readEndpoint))
+      .resolves.toMatchObject({ config: { searxngUrl: 'https://env-search.example.org' }, endpointSource: 'environment' });
+    await expect(resolveSearchSettings(settings, '', readEndpoint))
+      .resolves.toMatchObject({ config: settings, endpointSource: 'settings' });
+    expect(readEndpoint).not.toHaveBeenCalled();
+    await expect(resolveSearchSettings({}, '', readEndpoint))
+      .resolves.toMatchObject({ config: { searxngUrl: 'https://auth-search.example.org' }, endpointSource: 'auth' });
+    readEndpoint.mockResolvedValue('https://name:credential@auth-search.example.org');
+    await expect(resolveSearchSettings({}, '', readEndpoint)).rejects.toThrow(/^Auth contains an invalid search endpoint$/);
+  });
   it('has no host default and rejects credentials, unsupported protocols and malformed settings', () => {
     expect(validateConfig({}).searxngUrl).toBe('');
     for (const searxngUrl of ['file:///tmp/search', 'https://user:password@example.org', 'https://example.org/?key=x']) expect(() => validateConfig({ searxngUrl })).toThrow();

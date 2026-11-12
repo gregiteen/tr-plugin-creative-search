@@ -4,6 +4,10 @@
   "name": "Creative Search",
   "version": "2.1.3",
   "description": "SearXNG-powered creative metasearch with categories, deep research, and memory integration.",
+  "reuse": {
+    "commands": [],
+    "owned": "Metasearch requests, category and engine discovery, and curated search receipts."
+  },
   "author": "Total Recall",
   "license": "MIT",
   "use_cases": [

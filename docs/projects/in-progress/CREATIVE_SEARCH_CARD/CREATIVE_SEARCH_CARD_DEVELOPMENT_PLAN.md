@@ -48,3 +48,9 @@
 1. Declare appropriate browser operation limits and retire the card. Keep all eight owner CLI operations.
 2. Hand-author the Source Desk, root design and semantic search, research, diagnostics and storage blocks.
 3. Verify the owner suite, installed read-only command data with a disposable loopback search service, the mounted Home, candidate creator and npm pack.
+
+### CS-AUTH
+
+1. Wire and test explicit endpoint precedence, Auth fallback and endpoint redaction.
+2. Surface endpoint source and readiness in the settings workflow.
+3. Run a real installed search and provider health read and record returned result and failure status without credential values.

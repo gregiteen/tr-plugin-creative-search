@@ -7,6 +7,7 @@ description: Check reachability, observed engines and the outcomes of category p
 timestamp: "2026-11-08T10:33:00Z"
 intents: [check search engine health, inspect metasearch latency, find degraded search engines]
 surfaces: [page, right]
+panel: home
 operations: [health, engines, stats]
 data: ["health:/status", "health:/reachable", "health:/ms", "engines:/count", "engines:/engines", "stats:/status", "stats:/probes/0/label", "stats:/probes/0/ms"]
 ---
