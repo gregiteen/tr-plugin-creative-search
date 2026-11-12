@@ -2,8 +2,12 @@
   "$schema": "https://github.com/gregiteen/total-recall/blob/main/metadata.plugin.schema.json",
   "id": "creative-search",
   "name": "Creative Search",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "SearXNG-powered creative metasearch with categories, deep research, and memory integration.",
+  "reuse": {
+    "commands": [],
+    "owned": "Metasearch requests, category and engine discovery, and curated search receipts."
+  },
   "author": "Total Recall",
   "license": "MIT",
   "use_cases": [
@@ -23,42 +27,51 @@
       {
         "name": "config",
         "description": "Validated instance settings in SSSS",
-        "effect": "write"
+        "effect": "write",
+        "timeoutMs": 65000
       },
       {
         "name": "query",
         "description": "Search for terms",
-        "effect": "read"
+        "effect": "read",
+        "timeoutMs": 125000
       },
       {
         "name": "health",
         "description": "Check SearXNG health",
-        "effect": "read"
+        "effect": "read",
+        "timeoutMs": 125000
       },
       {
         "name": "engines",
         "description": "List active engines",
-        "effect": "read"
+        "effect": "read",
+        "timeoutMs": 600000
       },
       {
         "name": "categories",
         "description": "Search with category filter",
-        "effect": "read"
+        "effect": "read",
+        "timeoutMs": 125000
       },
       {
         "name": "deep",
         "description": "Multi-step deep research",
-        "effect": "read"
+        "effect": "read",
+        "timeoutMs": 600000
       },
       {
         "name": "remember",
         "description": "Search and save to TR memory",
-        "effect": "write"
+        "effect": "write",
+        "sensitive_output": true,
+        "timeoutMs": 180000
       },
       {
         "name": "stats",
         "description": "Engine health stats",
-        "effect": "read"
+        "effect": "read",
+        "timeoutMs": 600000
       }
     ]
   },
@@ -74,122 +87,15 @@
     }
   ],
   "ui": {
-    "design_tokens": "ui/DESIGN.md",
+    "home": "home",
+    "design_tokens": "DESIGN.md",
     "elements": [
       {
-        "id": "csearch-main",
+        "id": "home",
         "kind": "panel",
-        "tag": "csearch-main",
-        "module": "ui/csearch-main.js",
-        "description": "Creative Search overview with branding, engine health, and quick commands",
-        "events": [],
-        "props": {
-          "config": {
-            "type": "object",
-            "description": "Host-supplied canonical search settings"
-          }
-        },
-        "tokens": [
-          "color-primary",
-          "color-accent",
-          "color-secondary",
-          "color-success",
-          "color-error",
-          "color-warning",
-          "color-text",
-          "color-text-secondary",
-          "color-text-tertiary",
-          "color-surface",
-          "color-surface-secondary",
-          "color-border",
-          "color-on-primary",
-          "radius-sm",
-          "radius-md",
-          "radius-full",
-          "spacing-xs",
-          "spacing-sm",
-          "spacing-md",
-          "spacing-lg",
-          "spacing-xl",
-          "typography-body-size",
-          "typography-h2-size",
-          "typography-h3-size",
-          "typography-caption-size",
-          "font-family-ui",
-          "font-family-mono"
-        ],
-        "optional_tokens": []
-      },
-      {
-        "id": "csearch-settings",
-        "kind": "settings",
-        "tag": "csearch-settings",
-        "module": "ui/csearch-settings.js",
-        "description": "Creative Search configuration: engines, categories, max results, auto-save",
-        "events": [
-          "settings-changed"
-        ],
-        "tokens": [
-          "color-primary",
-          "color-success",
-          "color-error",
-          "color-text",
-          "color-text-secondary",
-          "color-text-tertiary",
-          "color-surface",
-          "color-surface-secondary",
-          "color-border",
-          "color-on-primary",
-          "color-primary-hover",
-          "color-surface-hover",
-          "radius-sm",
-          "radius-md",
-          "radius-full",
-          "spacing-xs",
-          "spacing-sm",
-          "spacing-md",
-          "spacing-lg",
-          "spacing-xl",
-          "typography-body-size",
-          "typography-caption-size",
-          "font-family-ui"
-        ],
-        "optional_tokens": []
-      },
-      {
-        "id": "card",
-        "kind": "card",
-        "tag": "tr-creative-search-card",
-        "module": "ui/card.js",
-        "description": "Scout Card Face"
-      }
-    ]
-  },
-  "card_face": {
-    "skin": "prism-scout",
-    "theme": "vibrant",
-    "headline": "Private Metasearch & Research Streams",
-    "primary_color": "#14b8a6",
-    "secondary_color": "#134e4a",
-    "accent_color": "#2dd4bf",
-    "touch_layout": "comfortable",
-    "interactive": true,
-    "quick_actions": [
-      {
-        "subcommand": "health",
-        "label": "HEALTH"
-      },
-      {
-        "subcommand": "engines",
-        "label": "ENGINES"
-      },
-      {
-        "subcommand": "categories",
-        "label": "CATEGORIES"
-      },
-      {
-        "subcommand": "stats",
-        "label": "STATS"
+        "tag": "tr-creative-search-home",
+        "module": "ui/home.js",
+        "description": "Source Desk"
       }
     ]
   },

@@ -39,6 +39,7 @@ Usage: total-recall csearch <subcommand> [args] [--json]
 --json emits one structured object. Use -- to search for literal option tokens.
 --help / -h shows help without reading settings or making requests.
 SEARXNG_URL optionally overrides the configured instance (no default host).
+The shared Auth SEARXNG_URL record is used when no explicit instance is set.
 TR_CLI optionally selects the native Total Recall CLI file for explicit saves.`;
 
 function fail(message, data = {}) {
@@ -85,16 +86,20 @@ function observedEngines(results) {
 const engineName = entry => Array.isArray(entry) ? entry[0] : entry;
 const engineErrors = entries => entries.map(entry => Array.isArray(entry) ? `${entry[0]}: ${entry[1]}` : entry).join('; ');
 
-/** A clean empty response differs from an empty response with engine failures. */
-export async function searchSearXNG(query, { categories, lang, limit, config } = {}) {
-  const cfg = config || await loadConfig();
-  if (!cfg.searxngUrl) throw new Error('Configure your instance with csearch config set searxngUrl <URL>, or SEARXNG_URL');
-  let selectedQuery = query;
-  if (cfg.engines?.length) {
-    const available = await configuredEngines(cfg);
-    if (cfg.engines.some(engine => !available.engines.some(row => row.name === engine))) throw new Error('A selected engine is unavailable; refresh configured engines');
-    selectedQuery = cfg.engines.map(engine => `!${engine.replaceAll(' ', '_')}`).join(' ') + ` ${query}`;
+async function engineSelection(config) {
+  if (!config.searxngUrl || !config.engines?.length) return '';
+  const available = await configuredEngines(config);
+  if (config.engines.some(engine => !available.engines.some(row => row.name === engine))) {
+    throw new Error('A selected engine is unavailable; refresh configured engines');
   }
+  return config.engines.map(engine => `!${engine.replaceAll(' ', '_')}`).join(' ') + ' ';
+}
+
+/** A clean empty response differs from an empty response with engine failures. */
+export async function searchSearXNG(query, { categories, lang, limit, config, selection } = {}) {
+  const cfg = config || await loadConfig();
+  if (!cfg.searxngUrl) throw new Error('Configure your search instance in Creative Search settings or shared Auth');
+  const selectedQuery = await (selection ?? engineSelection(cfg)) + query;
   const params = new URLSearchParams({ q: selectedQuery, format: 'json', language: lang || cfg.defaultLang || 'en' });
   if (categories) params.set('categories', (Array.isArray(categories) ? categories : categories.split(',')).map(cat => cat.trim()).join(','));
   const response = await fetch(`${cfg.searxngUrl}/search?${params}`, { signal: AbortSignal.timeout(cfg.timeoutMs) });
@@ -232,7 +237,8 @@ export async function run(argv) {
       case 'engines':
       case 'stats': {
         const probes = [];
-        for (const { label, ...options } of PROBES) probes.push({ label, ...await probe(options.query, { ...options, config: cfg, limit: 10 }) });
+        const selection = engineSelection(cfg);
+        for (const { label, ...options } of PROBES) probes.push({ label, ...await probe(options.query, { ...options, config: cfg, selection, limit: 10 }) });
         const summary = aggregate(probes);
         if (subcommand === 'engines') return finish({ ...summary, count: summary.engines.length }, json, data => {
           console.log('Observed engines from category search probes:\n');
@@ -278,7 +284,8 @@ export async function run(argv) {
       }
       case 'deep': {
         const probes = [];
-        for (const category of ['general', 'science', 'news']) probes.push(await probe(query, { categories: category, limit: 10, config: cfg }));
+        const selection = engineSelection(cfg);
+        for (const category of ['general', 'science', 'news']) probes.push(await probe(query, { categories: category, limit: 10, config: cfg, selection }));
         const seen = new Set();
         const unique = results => results.filter(result => {
           const key = result.url || result.title;
@@ -289,7 +296,7 @@ export async function run(argv) {
         const keywords = extractKeywords(initial.flatMap(result => [result.title, result.content].filter(text => typeof text === 'string')), 5);
         const followUps = [];
         for (const keyword of keywords.slice(0, 3)) {
-          const next = await probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg });
+          const next = await probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg, selection });
           probes.push(next); followUps.push(...next.results || []);
         }
         const results = [...initial, ...unique(followUps).slice(0, 8)];

@@ -57,3 +57,11 @@ Deliver a purpose-built, radically useful card interface for `tr-plugin-creative
 - Responsive layout adapting cleanly from 320px to 800px card width.
 
 The ordinary owner test command must find the plugin tests without generated agent fixtures. Provider engine names are data, including names that collide with JavaScript object properties.
+
+## Source Desk
+
+Provide a query input, deliberate category discovery, a cited source list and optional deeper research. Put instance and engine diagnostics behind explicit controls. Separate empty, degraded and unavailable states. Keep full configuration edits and memory receipt handling in the existing terminal workflow.
+
+### CS-AUTH
+
+Use the existing shared Auth endpoint when no explicit search instance is configured. Show whether an endpoint is ready and where the choice came from without exposing the Auth value. Keep search and diagnostics on the native host bridge.

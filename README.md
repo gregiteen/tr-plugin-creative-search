@@ -1,13 +1,16 @@
 # Creative Search
 
+Source Desk runs focused searches, category lookups and deeper research through the existing CLI. It exposes observed engine evidence and read-only settings. Its [design](DESIGN.md) and [SSSS blocks](ui/chunks) are owner-editable.
+
 SearXNG metasearch plugin. Its manifest registers query, categories, deep, remember, health, engines and stats under `csearch`, a context generator, a half-hour health task and two UI sources. Registration is distinct from functional installed-host verification.
 
 ## Configuration and commands
 
 Set `total-recall csearch config set searxngUrl <instance-url>` or override with
-`SEARXNG_URL`. There is no default host. Settings validate and persist in the
-owning SSSS plugin record. The CLI and generator consume that configuration;
-compilation does not probe external engines. `TR_CLI` may override the host CLI.
+`SEARXNG_URL`. With no explicit URL, the plugin reads the shared Auth
+`SEARXNG_URL` record. The settings read reports the source and keeps the Auth
+value private. Settings validate and persist in the owning SSSS plugin record.
+Compilation does not probe external engines. `TR_CLI` may override the host CLI.
 
 ```bash
 npx total-recall plugin install creative-search
@@ -24,7 +27,7 @@ npx total-recall csearch stats
 
 ## Current verified limitations
 
-An installed search and health probe returned results from the configured instance on November 5, with some engines unresponsive. Native `csearch query` currently prints text; `--json` is treated as query text. Memory receipt, structured output and selected-node task acceptance are tracked in the [owner project](docs/projects/in-progress/CREATIVE_SEARCH_CARD/CREATIVE_SEARCH_CARD_PROJECT_TRACKER.md).
+On November 8 the authenticated installed query returned 15 structured results through the shared endpoint. The health and query reads both reported degraded responses from some upstream engines. Memory receipt and selected-node task acceptance are tracked in the [owner project](docs/projects/in-progress/CREATIVE_SEARCH_CARD/CREATIVE_SEARCH_CARD_PROJECT_TRACKER.md).
 
 ## Installation boundary
 
