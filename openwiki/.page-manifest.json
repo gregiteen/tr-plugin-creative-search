@@ -1,12 +1,19 @@
 {
   "schemaVersion": 1,
   "pages": {
-    "/openwiki/quickstart.md": {
-      "pageVersion": "sha256:10b692ff04746a338ac091b793f682acc100066c8cfaed005d4b968b4d77557b",
+    "/openwiki/architecture/core-agent.md": {
+      "pageVersion": "sha256:b386fad8d2c03e49fa1b025130ba67a8eef43401fb98b7409f88b7b2a535cb65",
       "completedBy": "openwiki/0.7.3",
-      "completedRunId": "cb91e6c3-7565-4ee3-a7ac-987787a9564c",
-      "gitHead": "641459316476f275fb0728aad5fd70c657cac909",
-      "sourceFingerprint": "sha256:5aaf1fe086aa2513bc011a00bf2dee977d0e7a8feec954e0c7c1c34728e2f8bd"
+      "completedRunId": "70adb4f0-0faa-4e90-8df3-5e95a5aae2a9",
+      "gitHead": "65cc7436dbe9a70575a6e782cf0232fd9c646ea5",
+      "sourceFingerprint": "sha256:16321b6531356c2775cfe87d0ff3e39571f20428818e855dcb0a58312313f4b0"
+    },
+    "/openwiki/quickstart.md": {
+      "pageVersion": "sha256:8ed18034983f5b86cbf80be71be7c9d29c8301d95a8f09830c8de2eac44839d6",
+      "completedBy": "openwiki/0.7.3",
+      "completedRunId": "70adb4f0-0faa-4e90-8df3-5e95a5aae2a9",
+      "gitHead": "65cc7436dbe9a70575a6e782cf0232fd9c646ea5",
+      "sourceFingerprint": "sha256:16321b6531356c2775cfe87d0ff3e39571f20428818e855dcb0a58312313f4b0"
     }
   }
 }
