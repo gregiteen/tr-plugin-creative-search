@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:b386fad8d2c03e49fa1b025130ba67a8eef43401fb98b7409f88b7b2a535cb65",
+  "pageVersion": "sha256:b81cfd8a680ff9e3d523b5eedb91db22b5e21df325f5e99b50373db3b3baebbd",
   "claims": [
     {
       "id": "claim_d4a8f44b56ab480b9bf43b17781bf663",
@@ -28,11 +28,11 @@
     },
     {
       "id": "claim_84f03855685b4fdf8fdadf2eb9bff444",
-      "statement": "The skills system provides modular capabilities including built-in core skills, discovery mechanisms, and execution sandboxing.",
+      "statement": "The skills system provides modular capabilities, including built-in core skills, discovery mechanisms, and execution sandboxing.",
       "evidence": [
         {
           "resource": "repo://.agent/skills/total-recall/memory-derived/plugin-inventory.json",
-          "version": "repo-file-v1:sha256:f70e86781e3d0fbe9d352f0eebb6f4519665c714ee2807cee69422a02f4233e9"
+          "version": "repo-file-v1:sha256:b492288b98b062dfafa9d1d16c5aaaa8b1c35118f58a634b478d183cdc80b18d"
         },
         {
           "resource": "repo://.agent/skills/total-recall/modules/skill-deploy/scripts/scan-skill.mjs",
@@ -42,11 +42,11 @@
     },
     {
       "id": "claim_fa032841dcfa4ccc8aa8341197fd3bca",
-      "statement": "The memory system handles persistent storage and retrieval including short-term working memory, long-term knowledge storage, and indexing.",
+      "statement": "The memory system handles persistent storage and retrieval, including short-term working memory, long-term knowledge storage, and indexing.",
       "evidence": [
         {
           "resource": "repo://.agent/skills/total-recall/memory-derived/local-search.json",
-          "version": "repo-file-v1:sha256:277acce964554ae36fde17c2ca8b9571f314aed9e51f6c0813542ca9c8312795"
+          "version": "repo-file-v1:sha256:be5f9f714a5644cbf8f836e11d147db4b99b0fab96a1f106c87ba1300578acd4"
         },
         {
           "resource": "repo://.agent/skills/total-recall/references/memory.md",
@@ -99,6 +99,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-10T00:02:51.955Z"
+    "at": "2026-11-12T20:58:44.655Z"
   }
 }

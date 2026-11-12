@@ -31,7 +31,7 @@ sources:
 generated: { by: "openwiki/0.7.3", at: "2026-11-08T04:30:56.968Z" }
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-10T00:02:51.955Z
+    at: 2026-11-12T20:58:44.655Z
 ---
 
 # Core Agent Architecture

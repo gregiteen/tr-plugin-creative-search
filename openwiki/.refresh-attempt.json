@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-10T00:02:50.992Z",
-  "completedAt": "2026-11-10T00:04:17.766Z",
-  "sourceCommit": "65cc7436dbe9a70575a6e782cf0232fd9c646ea5",
-  "action": "refreshed",
+  "startedAt": "2026-11-12T21:31:43.351Z",
+  "completedAt": "2026-11-12T21:33:24.196Z",
+  "sourceCommit": "bdf4b82c75ad1cc1f8fdc03f565ffac37439a5fa",
+  "action": "partial",
   "mode": "update",
-  "exitCode": 0,
+  "exitCode": 1,
   "signal": null,
   "error": "",
-  "stdout": "Ingesting from LangSmith…\nLangSmith is not configured for this repository.\nPlanning repository wiki\nDocumenting page 1 of 2 · /openwiki/architecture/core-agent.md\nDocumenting page 2 of 2 · /openwiki/quickstart.md\nFinalizing repository wiki\n",
-  "stderr": ""
+  "stdout": "",
+  "stderr": "Could not restore /openwiki/workflows/agent-creation.md: Error deleting '/openwiki/workflows/agent-creation.md': ENOENT: no such file or directory, lstat '/Users/gregoryiteen/github/tr-plugin-creative-search/openwiki/workflows'\n"
 }

@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "runId": "22347ce2-ca7f-46f3-9aa8-625f090c31de",
+  "mode": "update",
+  "phase": "generating",
+  "startedAt": "2026-11-12T20:58:44.655Z",
+  "language": "en",
+  "languageChanged": false,
+  "requiredRewritePages": [],
+  "initialPages": [
+    "/openwiki/architecture/core-agent.md",
+    "/openwiki/quickstart.md"
+  ],
+  "sourceFingerprint": "sha256:3f24047628adeec51b99310e2e3aba9487048d883488df329543436ecec67eb8",
+  "targetGitHead": "bdf4b82c75ad1cc1f8fdc03f565ffac37439a5fa",
+  "actor": {
+    "producerActor": "openwiki/0.7.3",
+    "metadataModel": "deepseek/deepseek-chat"
+  },
+  "previousLastUpdate": {
+    "updatedAt": "2026-11-10T00:04:16.939Z",
+    "command": "update",
+    "gitHead": "65cc7436dbe9a70575a6e782cf0232fd9c646ea5",
+    "model": "deepseek/deepseek-chat",
+    "status": "complete",
+    "language": "en"
+  },
+  "baseGitHead": "65cc7436dbe9a70575a6e782cf0232fd9c646ea5",
+  "beforeContentSnapshot": "7773ebd2479f5d7496d175a3fa3e13938c2e542aab451dfe8374b52629f2cc97",
+  "preparedWiki": {
+    "generatedProvenance": [
+      {
+        "page": "/openwiki/architecture/core-agent.md",
+        "bodyHash": "48bfb563e432dbd510ef9d2bc81d6bf5732fbbaf3b04acef451a4f33a21ef2d9",
+        "generated": {
+          "by": "openwiki/0.7.3",
+          "at": "2026-11-08T04:30:56.968Z"
+        }
+      },
+      {
+        "page": "/openwiki/quickstart.md",
+        "bodyHash": "d15a46ec7b2bea9ddf95cf382cb413e3076a69e19693a2f1019f7ba0bca39d86",
+        "generated": {
+          "by": "openwiki/0.7.3",
+          "at": "2026-11-07T04:00:19.047Z"
+        }
+      }
+    ]
+  },
+  "plan": {
+    "pages": [
+      {
+        "id": "7f96001d-1c8a-4c9e-b398-44ed7445ee24",
+        "path": "/openwiki/architecture/core-agent.md",
+        "title": "Core Agent System",
+        "purpose": "Document the core agent runtime, including initialization, execution flow, and lifecycle management.",
+        "seedPaths": [
+          "AGENTS.md",
+          "cli.mjs",
+          "config.mjs"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/plugin-system.md",
+          "/openwiki/workflows/agent-creation.md"
+        ],
+        "instructions": [],
+        "status": "complete",
+        "completedBy": "openwiki/0.7.3"
+      },
+      {
+        "id": "ace12ce1-4cd9-40f8-aa6f-e4a87d5f9f44",
+        "path": "/openwiki/architecture/plugin-system.md",
+        "title": "Plugin System",
+        "purpose": "Describe the plugin architecture, including registration, lifecycle, and interaction with the core agent.",
+        "seedPaths": [
+          "config.mjs",
+          "plugin.json"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/core-agent.md",
+          "/openwiki/workflows/plugin-development.md"
+        ],
+        "instructions": [],
+        "status": "skipped"
+      },
+      {
+        "id": "39394258-1d75-4696-a384-9eb7fabdccce",
+        "path": "/openwiki/workflows/agent-creation.md",
+        "title": "Agent Creation Workflow",
+        "purpose": "Step-by-step guide for creating and configuring new agents.",
+        "seedPaths": [
+          "AGENTS.md",
+          "INSTRUCTIONS.md",
+          "cli.mjs"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/core-agent.md",
+          "/openwiki/architecture/plugin-system.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "16ebf167-b00f-4acd-b4e3-86fa0c3b1381",
+        "path": "/openwiki/workflows/plugin-development.md",
+        "title": "Plugin Development Workflow",
+        "purpose": "Guide for developing and integrating plugins with the agent system.",
+        "seedPaths": [
+          "config.mjs",
+          "plugin.json"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/core-agent.md",
+          "/openwiki/architecture/plugin-system.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      },
+      {
+        "id": "4d24c89e-cf55-48b8-b629-ce5b5b71cf1e",
+        "path": "/openwiki/quickstart.md",
+        "title": "Quickstart",
+        "purpose": "Entry point for navigating the wiki, providing task-oriented routes to key documentation.",
+        "seedPaths": [
+          "AGENTS.md",
+          "INSTRUCTIONS.md",
+          "README.md"
+        ],
+        "relatedPages": [
+          "/openwiki/architecture/core-agent.md",
+          "/openwiki/architecture/plugin-system.md",
+          "/openwiki/workflows/agent-creation.md"
+        ],
+        "instructions": [],
+        "status": "pending"
+      }
+    ],
+    "deletePages": []
+  }
+}
