@@ -5,8 +5,8 @@
       "pageVersion": "sha256:b81cfd8a680ff9e3d523b5eedb91db22b5e21df325f5e99b50373db3b3baebbd",
       "completedBy": "openwiki/0.7.3",
       "completedRunId": "22347ce2-ca7f-46f3-9aa8-625f090c31de",
-      "gitHead": "bdf4b82c75ad1cc1f8fdc03f565ffac37439a5fa",
-      "sourceFingerprint": "sha256:3f24047628adeec51b99310e2e3aba9487048d883488df329543436ecec67eb8"
+      "gitHead": "12607b2e09866fc465f11710fb16cb2058c0e556",
+      "sourceFingerprint": "sha256:51273f219138407c6ab9dba1321ebf8b4537f94a2ba69f5ada2628b6e054c442"
     },
     "/openwiki/quickstart.md": {
       "gitHead": "65cc7436dbe9a70575a6e782cf0232fd9c646ea5",

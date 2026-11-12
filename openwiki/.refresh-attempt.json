@@ -1,12 +1,12 @@
 {
-  "startedAt": "2026-11-12T21:31:43.351Z",
-  "completedAt": "2026-11-12T21:33:24.196Z",
-  "sourceCommit": "bdf4b82c75ad1cc1f8fdc03f565ffac37439a5fa",
+  "startedAt": "2026-11-12T21:41:39.569Z",
+  "completedAt": "2026-11-12T21:46:41.134Z",
+  "sourceCommit": "12607b2e09866fc465f11710fb16cb2058c0e556",
   "action": "partial",
   "mode": "update",
   "exitCode": 1,
-  "signal": null,
+  "signal": "SIGTERM",
   "error": "",
   "stdout": "",
-  "stderr": "Could not restore /openwiki/workflows/agent-creation.md: Error deleting '/openwiki/workflows/agent-creation.md': ENOENT: no such file or directory, lstat '/Users/gregoryiteen/github/tr-plugin-creative-search/openwiki/workflows'\n"
+  "stderr": ""
 }
