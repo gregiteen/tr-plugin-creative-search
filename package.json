@@ -1,6 +1,6 @@
 {
   "name": "tr-plugin-creative-search",
-  "version": "2.1.3",
+  "version": "2.2.0",
   "type": "module",
   "description": "SearXNG-powered creative metasearch with categories, deep research, TR memory integration, engine stats, and health monitoring.",
   "scripts": {
