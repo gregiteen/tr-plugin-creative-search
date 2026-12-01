@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8ed18034983f5b86cbf80be71be7c9d29c8301d95a8f09830c8de2eac44839d6",
+  "pageVersion": "sha256:e6f693a8b53c706bf265cab1fa8f9086da4ba91ae3ae38fc8af2de171ea481e3",
   "claims": [
     {
       "id": "claim_6ee957a2fd3b492093060347d2e50394",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:937911962b060e04b20997f4c408e6cbeaa368b0142ef2f7da48d8dc1d3c90e8"
+          "version": "repo-file-v1:sha256:5845696521c1b1bf64a2725c0a1ce11082075ee5a25cb98b06bf35d44729427a"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:937911962b060e04b20997f4c408e6cbeaa368b0142ef2f7da48d8dc1d3c90e8"
+          "version": "repo-file-v1:sha256:5845696521c1b1bf64a2725c0a1ce11082075ee5a25cb98b06bf35d44729427a"
         }
       ]
     },
@@ -28,13 +28,43 @@
       "evidence": [
         {
           "resource": "repo://README.md",
-          "version": "repo-file-v1:sha256:937911962b060e04b20997f4c408e6cbeaa368b0142ef2f7da48d8dc1d3c90e8"
+          "version": "repo-file-v1:sha256:5845696521c1b1bf64a2725c0a1ce11082075ee5a25cb98b06bf35d44729427a"
+        }
+      ]
+    },
+    {
+      "id": "claim_faaa2fa5e511475abe2963367204b30a",
+      "statement": "The Creative Search plugin for Total Recall is installed by cloning the repository and running `npm install`.",
+      "evidence": [
+        {
+          "resource": "repo://README.md",
+          "version": "repo-file-v1:sha256:5845696521c1b1bf64a2725c0a1ce11082075ee5a25cb98b06bf35d44729427a"
+        }
+      ]
+    },
+    {
+      "id": "claim_17e91761f04846b48df53209cae1dfd9",
+      "statement": "The plugin is configured via a `plugin.json` file, which includes settings like API endpoints and search parameters.",
+      "evidence": [
+        {
+          "resource": "repo://plugin.json",
+          "version": "repo-file-v1:sha256:f878d117cc523f9fc252b1281a14783e8b9c58e59a0c5bdee9736262c5145cd3"
+        }
+      ]
+    },
+    {
+      "id": "claim_2a1d2e6a2af847bdb8a8fe1567c5ee56",
+      "statement": "Basic commands for the plugin include starting the service (`node cli.mjs start`) and running searches (`node cli.mjs search --query`).",
+      "evidence": [
+        {
+          "resource": "repo://cli.mjs",
+          "version": "repo-file-v1:sha256:2b13aecb8dd10e71e53a6d52a2c5e47452fe3303df5d85d31e6ca725ea3c6149"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.3",
-    "at": "2026-11-10T00:02:51.955Z"
+    "at": "2026-11-12T22:32:12.445Z"
   }
 }

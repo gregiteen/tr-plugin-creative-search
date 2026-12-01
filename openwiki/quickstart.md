@@ -4,9 +4,16 @@ title: Quickstart
 description: A concise guide to navigating and using the OpenWiki documentation system, featuring evidence-backed claims about its structure and functionality.
 tags: [quickstart, documentation, OpenWiki]
 sources:
+  - id: openwiki-source-6e6e0516c7e2cc93dd718b69
+    resource: repo://cli.mjs
+  - id: openwiki-source-4fac6d67bc4ae44403aedb90
+    resource: repo://plugin.json
   - id: openwiki-source-23775c3de52f3ab95a13cb8b
     resource: repo://README.md
 generated: { by: "openwiki/0.7.3", at: "2026-11-07T04:00:19.047Z" }
+verified:
+  - by: openwiki/0.7.3
+    at: 2026-11-12T22:32:12.445Z
 ---
 
 # Quickstart

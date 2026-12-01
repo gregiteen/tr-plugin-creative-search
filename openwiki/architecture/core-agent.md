@@ -28,10 +28,14 @@ sources:
     resource: repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/src/engine.mjs
   - id: openwiki-source-6604d463a198c4e0acaaf9db
     resource: repo://.agent/skills/total-recall/scaffolds/.ssss-install-uv4Gyc/previous/node_modules/%40gregiteen/ssss-cli/src/kernel.mjs
+  - id: openwiki-source-6e6e0516c7e2cc93dd718b69
+    resource: repo://cli.mjs
+  - id: openwiki-source-6db485ff6e7acb007fcebcae
+    resource: repo://config.mjs
 generated: { by: "openwiki/0.7.3", at: "2026-11-08T04:30:56.968Z" }
 verified:
   - by: openwiki/0.7.3
-    at: 2026-11-12T20:58:44.655Z
+    at: 2026-11-12T22:32:12.445Z
 ---
 
 # Core Agent Architecture
