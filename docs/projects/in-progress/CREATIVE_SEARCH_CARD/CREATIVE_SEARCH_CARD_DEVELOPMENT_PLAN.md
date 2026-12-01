@@ -54,3 +54,9 @@
 1. Wire and test explicit endpoint precedence, Auth fallback and endpoint redaction.
 2. Surface endpoint source and readiness in the settings workflow.
 3. Run a real installed search and provider health read and record returned result and failure status without credential values.
+
+## DOCS-QS-01 — Quick-start verification plan
+
+1. Read the manifest, command help, and owner implementation.
+2. Run the selected local CLI or isolated fixture and record its output and exit status.
+3. Link the quick start and one shared capture, then verify all added relative links and whitespace. The [Quick start and screenshot](../../../QUICKSTART.md#local-verification) carries the outcome.

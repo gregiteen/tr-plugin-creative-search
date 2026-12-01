@@ -65,3 +65,7 @@ Provide a query input, deliberate category discovery, a cited source list and op
 ### CS-AUTH
 
 Use the existing shared Auth endpoint when no explicit search instance is configured. Show whether an endpoint is ready and where the choice came from without exposing the Auth value. Keep search and diagnostics on the native host bridge.
+
+## DOCS-QS-01 — Quick-start acceptance
+
+Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).

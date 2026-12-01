@@ -99,3 +99,11 @@ Audit complete in the isolated owner checkout at `65cc7436dbe9a70575a6e782cf0232
 ### CS-AUTH, 2026-11-08
 
 The installed Global Brain Health action returned a configuration error despite a `SEARXNG_URL` record bound to Total Recall in shared Auth. The owner reads only its own settings and the process environment. The native Home shows settings summaries but discards the actual connection outcome when a read fails. The [current Search API](https://docs.searxng.org/dev/search_api.html) still supports the owner's JSON GET request and category filters.
+
+## DOCS-QS-01 — Local quick-start evidence (2026-11-21)
+
+The owner README is the explanation entry point. Its generated or previously modified pages are outside this documentation pass. The installed `total-recall csearch --help` command succeeded. Focused baseline using `node node_modules/vitest/vitest.mjs run config.spec.mjs`. Seven tests passed using an injected fetch adapter (exit 0).
+
+The owner test injects fetch and fake search responses. No live query or provider readiness was checked.
+
+Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).

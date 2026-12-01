@@ -1,9 +1,27 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { validateConfig, configuredEngines, resolveSearchSettings } from './config.mjs';
 import { searchSearXNG } from './cli.mjs';
 import { generateContext } from './generator.mjs';
 
-afterEach(() => vi.unstubAllGlobals());
+const temporary = [];
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  for (const dir of temporary.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+/** The packaged host reading an empty brain, never this machine's plugin record. */
+function emptyBrainHost() {
+  const brain = fs.mkdtempSync(path.join(os.tmpdir(), 'creative-search-'));
+  temporary.push(brain);
+  const packageRoot = path.resolve(createRequire(import.meta.url).resolve('total-recall-brain/src/core/plugin-store.mjs'), '../../..');
+  const pluginsDir = path.join(brain, 'plugins');
+  return { packageRoot, projectRoot: brain, plugin: { id: 'creative-search', valid: true, scope: 'project', pluginsDir, dir: path.join(pluginsDir, 'creative-search') } };
+}
 
 describe('portable SearXNG settings', () => {
   it('reads shared Auth only when the operator has not set a search endpoint', async () => {
@@ -45,7 +63,11 @@ describe('portable SearXNG settings', () => {
 
   it('does not run network health probes while compiling context', async () => {
     const fetcher = vi.fn(); vi.stubGlobal('fetch', fetcher);
+    vi.stubEnv('TR_PACKAGE_ROOT', '');
+    vi.stubEnv('SEARXNG_URL', '');
     expect(await generateContext()).toContain('configuration unavailable');
+    vi.stubEnv('SEARXNG_URL', 'https://search.example.test');
+    expect(await generateContext(emptyBrainHost())).toContain('configured SearXNG');
     expect(fetcher).not.toHaveBeenCalled();
   });
   it('distinguishes clean empty searches from engine failures and partial results', async () => {

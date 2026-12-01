@@ -8,7 +8,7 @@
     "ssss": "ssss"
   },
   "devDependencies": {
-    "total-recall-brain": "3.45.0",
+    "total-recall-brain": "3.52.12",
     "vitest": "^4.1.10"
   },
   "license": "MIT",
@@ -18,14 +18,17 @@
     "DESIGN.md",
     "README.md",
     "LICENSE",
+    "docs/QUICKSTART.md",
+    "docs/evidence/quickstart-cli.png",
+    "skills/creative-search/SKILL.md",
     "ui/",
     "config.mjs",
     "generator.mjs"
   ],
   "dependencies": {
-    "@gregiteen/ssss-cli": "0.14.5"
+    "@gregiteen/ssss-cli": "0.14.6"
   },
   "overrides": {
-    "@ssss/cli": "npm:@gregiteen/ssss-cli@0.14.5"
+    "@ssss/cli": "npm:@gregiteen/ssss-cli@0.14.6"
   }
 }

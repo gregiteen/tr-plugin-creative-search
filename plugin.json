@@ -17,7 +17,11 @@
     "knowledge-management"
   ],
   "gate": {
-    "tasks": ["Search the web through your own metasearch instance", "Run deep research across search engines", "Save search findings to memory"],
+    "tasks": [
+      "Search the web through your own metasearch instance",
+      "Run deep research across search engines",
+      "Save search findings to memory"
+    ],
     "owned_commands": []
   },
   "cli": {
@@ -131,5 +135,12 @@
   "status": {
     "command": "health",
     "refresh_seconds": 60
-  }
+  },
+  "skills": [
+    {
+      "id": "creative-search",
+      "path": "./skills/creative-search/SKILL.md",
+      "description": "SearXNG-powered creative metasearch with categories, deep research, and memory integration."
+    }
+  ]
 }

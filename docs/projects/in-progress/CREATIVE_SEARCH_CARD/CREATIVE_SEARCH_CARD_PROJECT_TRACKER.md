@@ -54,6 +54,17 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 - [x] CS-H01 Ship the native Home, owner design and eight-operation block coverage.
 - [x] CS-H02 Verify the CLI pointers, native Home, creator and package.
 
+## ✅ Phase 4: Quick-start walkthrough
+
+Goal: document the local workflow and capture evidence for the supported path.
+
+- [x] DOCS-QS-01. Add an owner guide with command syntax, safe first run, expected result, and effect boundaries. [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+- [x] Capture actual CLI or owner-fixture output and link it from the guide. [captured output](../../../evidence/quickstart-cli.png).
+
+### Verification log
+
+- 2026-11-21 — `node node_modules/vitest/vitest.mjs run config.spec.mjs`. Seven tests passed using an injected fetch adapter (exit 0).
+
 ## Action Log
 
 | Timestamp | Actor | Action | Outcome | Evidence |
@@ -70,3 +81,5 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 | 2026-11-08T11:02Z | Codex | Recorded installed-owner reuse and live acceptance | Full creator recorder passed 14 checks with the standalone capability advisory. Jev selected Source Lookup and the preview rendered it. | `plugin.json`, Decision composition readback |
 | 2026-11-08T23:11Z | Codex | CS-AUTH audited and planned in the five owner docs before changes | Installed Health failed at missing instance configuration; Auth metadata confirms the existing endpoint reference, without reading or printing its value in the audit. | Authenticated owner Health action and `auth secret list --json` metadata |
 | 2026-11-08T23:22Z | Codex | CS-AUTH verified | Authenticated settings reported Auth source and kept the endpoint private. Health reached the instance in 1,044 ms with five results and two upstream failures. Query returned 15 results from six engines with four upstream failures. Both reported degraded. Seven owner tests passed. Four page blocks cover 8/8 operations and 23 bindings. | Authenticated config, health and query, owner Vitest, installed catalog |
+| 2026-11-21T07:54:30Z | Codex | DOCS-QS-01 owner README, guide, local command, and linked capture | Seven tests passed using an injected fetch adapter (exit 0). | [Quick start and screenshot](../../../QUICKSTART.md#local-verification) · [captured output](../../../evidence/quickstart-cli.png) |
+| 2026-12-01T08:15Z | Codex | Preserved the isolated test, declared plugin skill, and quick-start evidence in the fleet sweep | Full owner gates passed. The package dry run includes the skill, guide and capture | `total-recall code-quality run --tier full --json` and npm dry run |
