@@ -60,3 +60,11 @@
 1. Read the manifest, command help, and owner implementation.
 2. Run the selected local CLI or isolated fixture and record its output and exit status.
 3. Link the quick start and one shared capture, then verify all added relative links and whitespace. The [Quick start and screenshot](../../../QUICKSTART.md#local-verification) carries the outcome.
+
+## DOCS-QS-02 — Query help correction
+
+1. Declare the query's required positional `terms` and optional `--categories <categories>` in `plugin.json` using the supported plugin argument contract.
+2. Update the Creative Search skill example to show accepted syntax, including that multiple words form the search phrase.
+3. Run the installed Total Recall CLI with `TR_RUNTIME_PLUGINS_DIR` pointed at the owner checkout, verify `total-recall csearch query --help` shows both arguments, and run one real read-only positional query. Record output and exit status in the tracker.
+
+**Execution 2026-12-06:** Owner manifest contract passed. Installed Total Recall CLI with the owner checkout selected emitted required `<terms>` and optional `--categories <categories>`. A live read-only query echoed its phrase, returned 15 results, and exited 0. The shared installation remained untouched.

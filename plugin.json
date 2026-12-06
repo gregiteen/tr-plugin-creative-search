@@ -38,6 +38,21 @@
         "name": "query",
         "description": "Search for terms",
         "effect": "read",
+        "args": [
+          {
+            "name": "terms",
+            "label": "terms",
+            "type": "string",
+            "positional": true,
+            "required": true
+          },
+          {
+            "name": "categories",
+            "label": "categories",
+            "type": "string",
+            "flag": "--categories"
+          }
+        ],
         "timeoutMs": 125000
       },
       {

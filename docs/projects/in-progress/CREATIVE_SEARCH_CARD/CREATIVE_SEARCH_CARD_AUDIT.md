@@ -107,3 +107,9 @@ The owner README is the explanation entry point. Its generated or previously mod
 The owner test injects fetch and fake search responses. No live query or provider readiness was checked.
 
 Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).
+
+## DOCS-QS-02 — Query argument discovery audit — 2026-12-06
+
+Installed Creative Search v2.2.0 confirms a command-discovery defect: `total-recall csearch query --help` prints only `Usage: total-recall csearch query`, although the owner CLI accepts positional terms and optional `--categories`. A real read-only installed query with positional terms returned the same query and ten actual results, so this is missing manifest metadata rather than unsupported runtime behavior. `plugin.json` declares no `args` for `query`, and the installed `skills/creative-search/SKILL.md` shows a bare command without the required terms. Fix at the owner: declare required positional `terms` and optional `--categories <categories>` in the manifest and document the same syntax in the skill. Verify installed help displays those arguments and run a real read-only positional query to confirm runtime behavior remains aligned.
+
+**Repair verification — 2026-12-06:** Manifest contract validation passed. With the installed Total Recall CLI loading this owner checkout through `TR_RUNTIME_PLUGINS_DIR`, command help showed `<terms>` and `--categories <categories>`. A real read-only query echoed `local-first search tools`, returned 15 result items with status `ok`, and exited 0. The machine-wide plugin link was not changed.

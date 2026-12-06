@@ -68,3 +68,9 @@ Keep the existing explicit settings and environment precedence. Resolve an absen
 ## DOCS-QS-01 — Workflow evidence boundary
 
 The owner README links to authored documentation under `docs/`. The quick start describes local execution separately from configured runtime behavior. The owner test injects fetch and fake search responses. No live query or provider readiness was checked. The capture is stored once and linked from the [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## DOCS-QS-02 — Manifest-driven query help
+
+The plugin command catalog derives subcommand usage from `cli.subcommands[].args`. Declare query syntax there as a required positional string named `terms` and an optional string flag `--categories` labeled `categories`. Keep the owner CLI parser as the runtime authority; the manifest and skill describe the accepted syntax. Verification checks installed command help and one actual read-only query.
+
+The installed CLI was run with `TR_RUNTIME_PLUGINS_DIR` pointing to this checkout: its query help showed both declarations, and a read-only query returned the same terms plus 15 results. This checks help generation and the owner runtime without replacing the machine-wide plugin link.

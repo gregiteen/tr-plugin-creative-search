@@ -61,9 +61,17 @@ Goal: document the local workflow and capture evidence for the supported path.
 - [x] DOCS-QS-01. Add an owner guide with command syntax, safe first run, expected result, and effect boundaries. [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
 - [x] Capture actual CLI or owner-fixture output and link it from the guide. [captured output](../../../evidence/quickstart-cli.png).
 
+## DOCS-QS-02: Query argument discovery
+
+- [x] Declare query terms and category filter arguments in the owner manifest.
+- [x] Document runnable query syntax in the Creative Search skill.
+- [x] Verify installed query help and a real read-only positional query.
+
 ### Verification log
 
 - 2026-11-21 — `node node_modules/vitest/vitest.mjs run config.spec.mjs`. Seven tests passed using an injected fetch adapter (exit 0).
+- 2026-12-06 — Baseline reproduction: installed `total-recall csearch query --help` omitted arguments (`Usage: total-recall csearch query`); installed read-only `total-recall csearch query 'Creative Search argument help' --json` returned that query, 10 real results, and exit 0.
+- 2026-12-06 — Focused verification passed: manifest contract validation; installed Total Recall CLI against this checkout showed `<terms>` and `--categories <categories>`; a real read-only `query 'local-first search tools' --categories it --json` returned 15 results, echoed the terms, status `ok`, exit 0. Shared plugin link unchanged.
 
 ## Action Log
 
@@ -85,3 +93,5 @@ Goal: document the local workflow and capture evidence for the supported path.
 | 2026-12-01T08:15Z | Codex | Preserved the isolated test, declared plugin skill, and quick-start evidence in the fleet sweep | Full owner gates passed. The package dry run includes the skill, guide and capture | `total-recall code-quality run --tier full --json` and npm dry run |
 
 - 2026-12-01T20:59:34Z — Codex verified the owner dependency update to SSSS 0.14.8. The configured gate commands passed on the Mac mini. Project scaffold repair separately reported a current 0.14.8 receipt.
+- 2026-12-06T07:36:00Z — Codex recorded DOCS-QS-02 after reproducing missing installed query help and planned required positional terms plus the optional categories flag in the manifest and skill. Outcome: runtime accepts positional terms and returns real results, while command help has no argument signature. Evidence: `total-recall csearch query --help`; installed read-only `query 'Creative Search argument help' --json`; five DOCS-QS-02 entries.
+- 2026-12-06T07:40:00Z — Codex declared query terms and the optional categories flag in `plugin.json`, documented syntax in the Creative Search skill, and ran focused verification. Outcome: DOCS-QS-02 complete; manifest contract passed; installed CLI help listed both arguments; live read-only query echoed the terms and returned 15 results (status `ok`, exit 0); shared installation unchanged. Evidence: `plugin.json`; `skills/creative-search/SKILL.md`; installed-CLI check using `TR_RUNTIME_PLUGINS_DIR`; DOCS-QS-02 verification log.

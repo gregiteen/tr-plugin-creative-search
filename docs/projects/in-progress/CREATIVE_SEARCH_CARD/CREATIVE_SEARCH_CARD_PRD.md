@@ -69,3 +69,11 @@ Use the existing shared Auth endpoint when no explicit search instance is config
 ## DOCS-QS-01 — Quick-start acceptance
 
 Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## DOCS-QS-02 — Query argument discovery
+
+- `total-recall csearch query --help` must show the required positional search terms and optional `--categories <categories>` accepted by the owner CLI.
+- The Creative Search skill command example must include the same terms argument and category option.
+- An installed read-only positional query must return its submitted terms in `query` and real result items; this verifies the declared syntax agrees with runtime behavior.
+
+**Verified 2026-12-06:** Installed Total Recall CLI against the owner checkout displayed both arguments. A real read-only query returned the exact phrase and 15 result items (status `ok`, exit 0).
