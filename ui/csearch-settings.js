@@ -327,7 +327,7 @@ export class CSearchSettings extends HTMLElement {
     if (!this._catalog?.length) {
       const message = document.createElement('p'); message.textContent = 'Configure your search instance to choose its available engines. Empty selection uses instance defaults.'; container.appendChild(message); return;
     }
-    for (const engine of this._catalog) {
+    for (const engine of this._catalog.filter(row => row.enabled)) {
       const button = document.createElement('button');
       button.className = 'engine-btn' + (this._settings.engines.includes(engine.name) ? ' active' : '');
       button.textContent = engine.name; button.dataset.engine = engine.name;

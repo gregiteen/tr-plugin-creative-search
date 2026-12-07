@@ -112,4 +112,20 @@ describe('portable SearXNG settings', () => {
     expect(available.engines.map(row => row.name)).toContain('media.ccc.de');
     expect(available.engines).toHaveLength(4);
   });
+  it('rejects selected engines that are disabled on the SearXNG instance', async () => {
+    const config = validateConfig({ searxngUrl: 'https://search.example.test', engines: ['duckduckgo', 'bing'] });
+    const fetcher = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        engines: [
+          { name: 'duckduckgo', categories: ['general'], enabled: false },
+          { name: 'bing', categories: ['general'], enabled: true },
+        ],
+        categories: ['general'],
+      }),
+    });
+    vi.stubGlobal('fetch', fetcher);
+    await expect(searchSearXNG('health', { config })).rejects.toThrow(/unavailable or disabled/);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 });

@@ -89,8 +89,8 @@ const engineErrors = entries => entries.map(entry => Array.isArray(entry) ? `${e
 async function engineSelection(config) {
   if (!config.searxngUrl || !config.engines?.length) return '';
   const available = await configuredEngines(config);
-  if (config.engines.some(engine => !available.engines.some(row => row.name === engine))) {
-    throw new Error('A selected engine is unavailable; refresh configured engines');
+  if (config.engines.some(engine => !available.engines.some(row => row.name === engine && row.enabled))) {
+    throw new Error('A selected engine is unavailable or disabled on the SearXNG instance; refresh configured engines');
   }
   return config.engines.map(engine => `!${engine.replaceAll(' ', '_')}`).join(' ') + ' ';
 }
