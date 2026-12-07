@@ -128,4 +128,28 @@ describe('portable SearXNG settings', () => {
     await expect(searchSearXNG('health', { config })).rejects.toThrow(/unavailable or disabled/);
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it('formats multi-word enabled engines with underscore bang syntax', async () => {
+    const config = validateConfig({ searxngUrl: 'https://search.example.test', engines: ['bing', 'google cse', 'wikipedia'] });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          engines: [
+            { name: 'bing', categories: ['general'], enabled: true },
+            { name: 'google cse', categories: ['general'], enabled: true },
+            { name: 'wikipedia', categories: ['general'], enabled: true },
+            { name: 'duckduckgo', categories: ['general'], enabled: false },
+          ],
+          categories: ['general'],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ results: [{ title: 'Result', engine: 'bing' }], unresponsive_engines: [] }),
+      });
+    vi.stubGlobal('fetch', fetcher);
+    const result = await searchSearXNG('health', { config });
+    expect(result).toMatchObject({ ok: true, status: 'ok', count: 1, unresponsive: [] });
+    expect(new URL(fetcher.mock.calls[1][0]).searchParams.get('q')).toBe('!bing !google_cse !wikipedia health');
+  });
 });
