@@ -1,48 +1,35 @@
 ---
+title: Creative Search quickstart
+description: Run a first search through a configured SearXNG instance and interpret the result.
 type: guide
-title: Quickstart
-description: A concise guide to navigating and using the OpenWiki documentation system, featuring evidence-backed claims about its structure and functionality.
-tags: [quickstart, documentation, OpenWiki]
-sources:
-  - id: openwiki-source-6e6e0516c7e2cc93dd718b69
-    resource: repo://cli.mjs
-  - id: openwiki-source-4fac6d67bc4ae44403aedb90
-    resource: repo://plugin.json
-  - id: openwiki-source-23775c3de52f3ab95a13cb8b
-    resource: repo://README.md
-generated: { by: "openwiki/0.7.3", at: "2026-11-07T04:00:19.047Z" }
-verified:
-  - by: openwiki/0.7.3
-    at: 2026-11-12T22:32:12.445Z
+tags: [creative-search, csearch, quickstart]
 ---
 
-# Quickstart
+# Creative Search quickstart
 
-Welcome to OpenWiki! This guide will help you get started with navigating and using the OpenWiki documentation system effectively.
+Creative Search runs as a Total Recall plugin. The installed command namespace is `csearch`. Start by listing the commands. Help returns before the CLI reads settings or sends a request. [Plugin manifest](../plugin.json), [CLI](../cli.mjs)
 
-## Overview
-OpenWiki is designed to provide a structured and evidence-backed documentation system. It integrates with source repositories to ensure accuracy and maintainability.
+```sh
+total-recall csearch --help
+```
 
-### Evidence-Based Documentation
-- **Claim**: OpenWiki ensures documentation reliability by requiring Claims to be backed by source evidence. This is enforced through canonical repository URIs such as `repo://src/agent/index.ts`.
+Creative Search has no default instance. To set an instance in the host plugin record, replace the example URL below with your approved endpoint. The runtime also accepts `SEARXNG_URL` and can fall back to the shared Auth record. [Configuration source](../config.mjs)
 
-### Structured Content
-- **Claim**: OpenWiki pages follow a consistent structure with frontmatter (e.g., `type`, `title`, `description`, `tags`) for better organization and retrieval.
+```sh
+total-recall csearch config set searxngUrl https://search.example.org
+total-recall csearch config show --json
+```
 
-### Repository Integration
-- **Claim**: Documentation links directly to source files, enabling contextual understanding and traceability.
+The next command sends the terms to SearXNG, which may contact its search engines. Use a non-sensitive query for this first search. The endpoint must serve JSON search results. The command reports `ok` for results without reported engine failures, `empty` for a clean no-hit response, `degraded` for results with engine failures, or `error` when the request fails or a no-hit response reports engine failures. [Owner quickstart](../docs/QUICKSTART.md), [CLI](../cli.mjs)
 
-## Navigating OpenWiki
-<!-- openwiki: broken internal link [../home.md] file "../home.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-- **Home Page**: Start with the [Home Page](../home.md) for an overview of the documentation.
-- **Search**: Use the search functionality to find specific pages or topics.
-- **Links**: Follow internal links to explore related concepts and components.
+```sh
+total-recall csearch query --categories science "public example query" --json
+```
 
-## Contributing
-To contribute to OpenWiki:
-1. Clone the repository.
-2. Create or edit pages under the `openwiki` directory.
-3. Submit changes with evidence-backed claims.
+Use `total-recall csearch remember <terms>` when you intend to run a search and save its results to Total Recall memory. The [owner quickstart](../docs/QUICKSTART.md#local-verification) includes a captured run of the local test fixture, which uses simulated SearXNG responses. [CLI](../cli.mjs), [configuration tests](../config.spec.mjs)
 
-<!-- openwiki: broken internal link [../contributing.md] file "../contributing.md" does not exist. Fix the href or restore the target, then delete this comment. -->
-For more details, refer to the [Contributing Guide](../contributing.md).
+- [Search commands and results](concepts/search-operations.md) explains categories, research, diagnostics, and save receipts.
+- [Search settings](concepts/search-settings.md) lists the accepted values and endpoint precedence.
+- [Source Desk UI](architecture/ui.md) describes the host panel and workflow chunks.
+- [Development and verification](architecture/development.md) covers the shipped skill, tests, and package pins.
+- [Wiki index](index.md) links to all sections.
