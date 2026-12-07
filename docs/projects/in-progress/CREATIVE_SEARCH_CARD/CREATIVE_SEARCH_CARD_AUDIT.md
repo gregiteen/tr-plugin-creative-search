@@ -6,7 +6,7 @@
 > **Date**: 2026-11-05
 > **Audit Status**: Complete
 > **Audited Repository**: `/Users/gregoryiteen/github/tr-plugin-creative-search`
-> **Audited commit**: 4f08dfd (plus working-tree changes)
+> **Audited commit**: 71bb04b (isolated checkout)
 
 ---
 
@@ -107,3 +107,25 @@ The owner README is the explanation entry point. Its generated or previously mod
 The owner test injects fetch and fake search responses. No live query or provider readiness was checked.
 
 Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).
+
+## Reconciliation audit — 2026-12-07 (`71bb04b`)
+
+Inspected `cli.mjs`, `config.mjs`, `config.spec.mjs`, `generator.mjs`, `plugin.json`, `package.json`, `ui/home.js`, `ui/index.js`, `README.md`, `.agent/skills/code-quality/config.json`, and all five project documents at `71bb04b`.
+
+### Baseline verification
+- `npm run test` (`vitest run --exclude '**/.*/**'`): **7/7** passed in `config.spec.mjs` (Vitest 4.1.12, exit 0).
+- `total-recall code-quality plugin-check`: passed (exit 0).
+- `node -c ui/home.js cli.mjs config.mjs generator.mjs`: passed (exit 0).
+- Installed read-only checks on `Gregorys-Mac-mini.local`: `total-recall csearch --help` (exit 0, manifest-only), `total-recall csearch config show --json` (`endpointSource: "settings"`, `endpointConfigured: true`, exit 0), `total-recall csearch health --json` (`ok: true`, `status: "degraded"`, 5 results from `bing`, `unresponsive: [["duckduckgo","CAPTCHA"]]`, 595 ms, exit 0).
+
+### Discrepancies between docs and code
+1. **Retired `ui/card.js` still referenced as active work:** Commit `12607b2` replaced `ui/card.js` (`<tr-creative-search-card>`) with native Home `ui/home.js` (`<tr-creative-search-home>`, "Source Desk") and SSSS blocks under `ui/chunks/`. `plugin.json` registers only `ui/home.js`. Legacy `ui/csearch-main.js`, `ui/csearch-settings.js`, and `ui/index.js` remain on disk unreferenced by `plugin.json`, and `README.md` still mentions "two UI sources". The PRD, Architecture, Development Plan, and Tracker still carry stale `ui/card.js` sections and unchecked `ui/card.js` items.
+2. **Stale quality-gate and baseline claims:** Earlier audit notes state the repo has no quality-gate configuration and a 5/5 baseline. `.agent/skills/code-quality/config.json` (v3) is present with `plugin-compliance` (`fast`) and `test` (`full`, `npm run test`), and `config.spec.mjs` runs 7/7 tests.
+3. **FLEET-01 backend code is largely implemented in `cli.mjs`, but tracker checkboxes lag and `cli.spec.mjs` is missing:** `cli.mjs` already implements option parsing (`--json`, `--categories`, `--`), side-effect-free help, structured `query`/`categories`/`health`/`engines`/`stats`/`deep`/`remember` envelopes, null-prototype `stats` accumulation, conservative empty-with-unresponsive failure, child exit/signal propagation in `remember`, and follow-up inclusion in `deep`. However, the planned `cli.spec.mjs` regression suite was never created, so `cli.mjs` `run(argv)` has zero automated unit coverage.
+
+### Code defects and remaining gaps
+- **GAP-01 (Missing `cli.spec.mjs`):** No isolated test covers `cli.mjs` `run(argv)` for `help`, `query`, `categories`, `health`, `engines`, `stats` (including all-failed probes and prototype-colliding engine names), `remember` (subprocess exit/signal/missing-CLI without real saves), `deep` (follow-up deduplication and all-failed probes), or `config` subcommand routing.
+- **DEF-CFG-01 (`config.mjs` empty-string coercion bug):** `config.mjs:162` uses `!isNaN(value)` before falling back to string assignment. Because `!isNaN("")` is `true` (`+"" === 0`), `csearch config set searxngUrl ""` sets `searxngUrl = 0` and fails validation instead of clearing the URL.
+- **DEF-CFG-02 (`config.mjs` stale usage text and inconsistent exit/JSON handling):** Lines 142 and 187 print `total-recall csearch-config` instead of `total-recall csearch config`; unknown subcommands exit 0 instead of 1; missing-argument and error paths ignore `--json`.
+- **DEF-DEEP-01 (`cli.mjs` ignores `deepResearchSteps`):** `config.mjs` defines and validates `deepResearchSteps` (1..5, default 3), but `cli.mjs:298` hardcodes `keywords.slice(0, 3)` instead of `keywords.slice(0, cfg.deepResearchSteps)`.
+- **External operator gates still open:** Live `remember` persistence receipt, clean-host plugin install/config replay, installed compiler consumption receipt, selected-node scheduled health task receipt, and live browser visual acceptance remain unverified external gates.

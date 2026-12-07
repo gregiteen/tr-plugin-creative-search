@@ -21,8 +21,8 @@ The CLI and capability are acceptance prerequisites for this card. A configured 
 - Help must not load settings, search or write memory. Cover these contracts with isolated fixtures on the Mac mini; do not perform live saves during tests. Keep card code intact and leave installed-host/live acceptance open until separately proven.
 
 ## 1. Product Objective
-Deep search returns one deduplicated report including follow-up sources. Verify the installed configuration, context contribution and card mount as independent paths.
-Deliver a purpose-built, radically useful card interface for `tr-plugin-creative-search` (Creative Search). Replace the legacy terminal dump deck and fantasy branding with authentic SearXNG search execution, structured result rendering, and real engine health diagnostics.
+Deep search returns one deduplicated report including follow-up sources, honoring configured `deepResearchSteps` (1..5). Verify the installed configuration, context contribution and native Home mount as independent paths.
+Deliver a purpose-built, radically useful native Home interface (`ui/home.js`, "Source Desk") and SSSS blocks (`ui/chunks/`) for `tr-plugin-creative-search` (Creative Search), superseding the retired `ui/card.js` component. Replace legacy terminal dump decks and fantasy branding with authentic SearXNG search execution, structured result rendering, and real engine health diagnostics.
 
 ## 2. First Principles Requirements
 
@@ -69,3 +69,10 @@ Use the existing shared Auth endpoint when no explicit search instance is config
 ## DOCS-QS-01 — Quick-start acceptance
 
 Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## CLI & Configuration Reconciliation (2026-12-07)
+
+- `csearch config set <key> <value>` must parse values strictly by setting type so clearing `searxngUrl` with `""` preserves an empty string rather than coercing to `0`.
+- `csearch config` usage strings must reference `total-recall csearch config`, exit nonzero on invalid arguments or unknown subcommands, and emit structured JSON when `--json` is passed.
+- `csearch deep` must honor the configured `deepResearchSteps` bound (1..5) for follow-up queries.
+- Isolated CLI regression tests (`cli.spec.mjs`) must cover `run(argv)` across `help`, `query`, `categories`, `health`, `engines`, `stats`, `deep`, `remember`, and `config` without live network calls or real memory saves.

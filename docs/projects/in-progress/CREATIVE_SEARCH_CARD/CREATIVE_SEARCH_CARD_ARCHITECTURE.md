@@ -20,10 +20,11 @@ Search normalization distinguishes `ok`, `empty`, `degraded` and `error`. Empty 
 
 The explicit remember path resolves the existing native host CLI, runs its memory owner, and checks child status/error/signal. Its receipt and command exit agree; no output substring decides success. CLI fixtures mock configuration, network and subprocess writes, and restore globals/exit state after each case. Real host dispatch/config replay, compiler consumption, scheduled execution and UI mount remain separate acceptance boundaries.
 
-## 1. Web Component Topology
+## 1. Web Component Topology (Superseded by Native Home `ui/home.js`)
 Reuse the same result model for initial and follow-up queries. Keep context generation a local configuration projection and verify that the host actually consumes it.
-Custom element `<tr-creative-search-card>` registered in `ui/card.js` and loaded inside Total Recall's sandboxed iframe container.
+The original `<tr-creative-search-card>` (`ui/card.js`) was retired in commit `12607b2` and replaced by the native Home custom element `<tr-creative-search-home>` in `ui/home.js` ("Source Desk"), registered in `plugin.json` alongside SSSS workflow blocks in `ui/chunks/`. `ui/home.js` invokes owner CLI commands with `--json` via `this.host.run(command, options)` and parses structured JSON directly (no regex prose parsing).
 
+> **Historical card topology (retired):**
 ```
 <tr-creative-search-card>
   ├── Shadow Root (mode: 'open')
@@ -68,3 +69,9 @@ Keep the existing explicit settings and environment precedence. Resolve an absen
 ## DOCS-QS-01 — Workflow evidence boundary
 
 The owner README links to authored documentation under `docs/`. The quick start describes local execution separately from configured runtime behavior. The owner test injects fetch and fake search responses. No live query or provider readiness was checked. The capture is stored once and linked from the [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## Configuration & CLI Contract Alignment (2026-12-07)
+
+- `config.mjs` `run(argv)` routes `show`, `set`, `apply`, `engines`, and `reset` with type-directed parsing for `set` (string arrays for `categories`/`engines`, integers for `deepResearchSteps`/`maxResults`/`timeoutMs`, booleans for `autoSave`/`includeSnippets`, strings for `searxngUrl`/`defaultLang`), resets `process.exitCode = 0` on success, and returns `{ data: { ok: false, ... }, exitCode: 1 }` on missing arguments or unknown subcommands (respecting `--json`).
+- `cli.mjs` `deep` bounds follow-up probes by `cfg.deepResearchSteps` rather than a hardcoded constant.
+- `.agent/skills/code-quality/config.json` (v3) enforces `plugin-compliance` (`fast`) and `test` (`full`, `npm run test` → `vitest run --exclude '**/.*/**'`).

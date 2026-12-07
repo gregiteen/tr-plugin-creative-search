@@ -27,21 +27,24 @@
 4. Add `cli.spec.mjs` with mocked fetch/configuration and a fail-closed subprocess stub. Exercise JSON parseability, flag placement, empty/partial/all-failed responses, transport/format/timeout errors, memory exit/signal/spawn outcomes and deep follow-ups without real saves.
 5. Run the complete owner source suite in place on the Mac mini with one worker and no cache. Inspect raw results, source syntax and manifest consistency; append exact evidence and outstanding live gates to the tracker. Do not treat fixtures as installed-host or live-provider acceptance.
 
-## Phase 1: Card Implementation (`ui/card.js`)
-- [ ] Implement `CreativeSearchCard` extending `HTMLElement`.
-- [ ] Connect `this.host.run('health')` on mount; parse authentic latency and engine counts.
-- [ ] Implement category selection chips (`general`, `it`, `science`, `news`).
-- [ ] Implement query submission dispatches; parse and render structured result items with clickable links.
-- [ ] Remove all legacy terminal `<pre id="card-out">` blocks and pseudo-equalizers.
+## Phase 1: Card Implementation (`ui/card.js`) — Superseded by Native Home (`ui/home.js`)
+- [x] Superseded by commit `12607b2`: retired `ui/card.js` and shipped native Home `<tr-creative-search-home>` in `ui/home.js` ("Source Desk") using structured `--json` responses from `this.host.run`.
 
 ## Phase 2: Testing & Syntax Validation
-- [ ] Validate card JavaScript syntax and Web Component registration.
-- [ ] Verify `csearch health` and `csearch query` integration through `this.host.run`.
-- Verify the normal owner suite after excluding generated skill fixtures. Cover clean empty results and empty results with upstream failures, then run the installed read-only query with structured output.
+- [x] Validate JavaScript syntax (`node -c ui/home.js cli.mjs config.mjs generator.mjs`) and Web Component registration.
+- [x] Verify the normal owner suite (`npm run test`, excluding generated dot-directories) and installed read-only `csearch` structured output.
+- [ ] Add `cli.spec.mjs` covering `cli.mjs` `run(argv)` and `config.mjs` `run(argv)` end-to-end with isolated fixtures and fail-closed memory-writer stubs.
 
-## Phase 3: Live Visual Inspection
-- [ ] Rebuild frontend if necessary and trigger browser reload on `http://localhost:3000/plugins`.
-- [ ] Verify card displays authentic title "Creative Search", real latency (e.g. 1051ms), real engines list, and live search results.
+## Phase 3: Live Visual Inspection & External Operator Gates
+- [ ] Live visual inspection of mounted Source Desk in host UI (`http://localhost:3000/plugins`) — external operator gate.
+- [ ] Live `remember` persistence receipt, clean-host install/config replay, compiler consumption receipt, and selected-node scheduled health receipt — external operator gates.
+
+## Phase 5: CLI & Config Reconciliation (2026-12-07)
+1. Fix `DEF-CFG-01` and `DEF-CFG-02` in `config.mjs`: type-directed parsing in `set` (allowing `""` to clear `searxngUrl`), accurate `total-recall csearch config` usage strings, and structured nonzero exit handling on invalid arguments or unknown subcommands.
+2. Fix `DEF-DEEP-01` in `cli.mjs`: honor `cfg.deepResearchSteps` in `deep` follow-up queries.
+3. Add `cli.spec.mjs` (`GAP-01`) exercising side-effect-free help, `query`/`categories` option parsing and JSON envelope, `health`, `engines`/`stats` (all-failed probes and prototype-colliding engine names), `remember` (empty search skip, exit 0, nonzero exit, missing `TR_CLI`, no real saves), `deep` (follow-up deduplication, `deepResearchSteps`, all-failed probes), and `config` subcommands.
+4. Update `README.md` to reflect the registered native Home (`ui/home.js`) and SSSS blocks (`ui/chunks/`).
+5. Run `npm run test`, `total-recall code-quality plugin-check`, full `code-quality` gates, and read-only installed `csearch` verification; record exact outputs in the tracker Action Log and update verified checkboxes.
 
 ## Native Home replacement
 

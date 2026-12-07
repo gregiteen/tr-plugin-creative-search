@@ -10,21 +10,22 @@
 
 ## Capability and CLI gate
 
-- [ ] **CS-A1:** Publish working structured query/category/health results and side-effect-free help; assert JSON parses and an empty result differs from a failed request.
-- [ ] **CS-A2/3:** Propagate memory writer and all-failed stats errors; verify configuration readback and scheduled health in a clean host installation.
-- [ ] **CS-A4 / PIC-012–014/022:** Include follow-ups in the final cited report, prove config replay and installed compiler consumption, and mount the functional card/settings against the same owner operations.
-- [ ] Accept the existing card only after it uses owner result items and displays partial/unavailable state truthfully.
+- [ ] **CS-A1:** Publish working structured query/category/health results and side-effect-free help; assert JSON parses and an empty result differs from a failed request. *(Implementation present in `cli.mjs`; pending `cli.spec.mjs` regression assertions.)*
+- [ ] **CS-A2/3:** Propagate memory writer and all-failed stats errors; verify configuration readback and scheduled health in a clean host installation. *(Code present in `cli.mjs`; pending `cli.spec.mjs` coverage and clean-host/scheduled external gates.)*
+- [ ] **CS-A4 / PIC-012–014/022:** Include follow-ups in the final cited report, prove config replay and installed compiler consumption, and mount the functional Home/settings against the same owner operations. *(Follow-ups present in `cli.mjs`; pending `deepResearchSteps` fix, `cli.spec.mjs` coverage, and installed-host external gates.)*
+- [x] Accept the retired card (`ui/card.js`) — superseded by native Home (`ui/home.js`, "Source Desk") in commit `12607b2`, which consumes structured `--json` owner responses and displays empty/degraded/unavailable states truthfully.
 
 The earlier checked JSON item is superseded by the reproduction in the audit.
 
 ### FLEET-01 backend implementation
 
 - [x] Read all five owner plans, verify the current Search API/JSON implementation and pass the isolated **5/5** owner baseline on the Mac mini.
-- [ ] Implement one native JSON object with real results and option parsing across the owner CLI.
-- [ ] Repair empty/degraded/unavailable, aggregate failure and memory child-exit semantics.
-- [ ] Return the deduplicated deep report including follow-up sources.
-- [ ] Add isolated regression coverage with no real memory saves; verify the complete owner suite and source/manifest consistency.
-- [ ] Installed-host/live gates: unlock/read-only host readiness, actual `csearch query --json`, configuration replay, memory receipt, compiler contribution, selected-node scheduled health, card/settings mount and visual acceptance. No live persistence or installation is authorized in this pass.
+- [x] Implement one native JSON object with real results and option parsing across the owner CLI (`cli.mjs`).
+- [x] Repair empty/degraded/unavailable, aggregate failure and memory child-exit semantics (`cli.mjs`).
+- [x] Return the deduplicated deep report including follow-up sources (`cli.mjs`).
+- [ ] Fix `config.mjs` empty-string coercion / usage / exit handling (`DEF-CFG-01`, `DEF-CFG-02`) and honor `deepResearchSteps` in `cli.mjs` (`DEF-DEEP-01`).
+- [ ] Add isolated CLI regression coverage (`cli.spec.mjs`, `GAP-01`) with no real memory saves; verify the complete owner suite and source/manifest consistency.
+- [ ] Installed-host/live gates (external operator gates): clean-host config replay, live `remember` memory receipt, installed compiler contribution, selected-node scheduled health, and live browser visual acceptance. No live persistence or installation is authorized in this pass.
 
 ## Phases
 
@@ -83,5 +84,5 @@ Goal: document the local workflow and capture evidence for the supported path.
 | 2026-11-08T23:22Z | Codex | CS-AUTH verified | Authenticated settings reported Auth source and kept the endpoint private. Health reached the instance in 1,044 ms with five results and two upstream failures. Query returned 15 results from six engines with four upstream failures. Both reported degraded. Seven owner tests passed. Four page blocks cover 8/8 operations and 23 bindings. | Authenticated config, health and query, owner Vitest, installed catalog |
 | 2026-11-21T07:54:30Z | Codex | DOCS-QS-01 owner README, guide, local command, and linked capture | Seven tests passed using an injected fetch adapter (exit 0). | [Quick start and screenshot](../../../QUICKSTART.md#local-verification) · [captured output](../../../evidence/quickstart-cli.png) |
 | 2026-12-01T08:15Z | Codex | Preserved the isolated test, declared plugin skill, and quick-start evidence in the fleet sweep | Full owner gates passed. The package dry run includes the skill, guide and capture | `total-recall code-quality run --tier full --json` and npm dry run |
-
-- 2026-12-01T20:59:34Z — Codex verified the owner dependency update to SSSS 0.14.8. The configured gate commands passed on the Mac mini. Project scaffold repair separately reported a current 0.14.8 receipt.
+| 2026-12-01T20:59:34Z | Codex | Verified owner dependency update to SSSS 0.14.8 | Configured gate commands passed on the Mac mini; project scaffold repair reported current 0.14.8 receipt | Mac mini quality gate run |
+| 2026-12-07T16:05:00Z | Antigravity | Phase 1 audit and Phase 2 five-file doc reconciliation at `71bb04b` | Documented retired `ui/card.js` -> `ui/home.js`, current 7/7 `config.spec.mjs` baseline, missing `cli.spec.mjs` (`GAP-01`), `config.mjs` coercion/exit bugs (`DEF-CFG-01/02`), and `deepResearchSteps` bug (`DEF-DEEP-01`); aligned PRD, Architecture, Plan, and Tracker before source changes | `npm run test` (7/7), `total-recall code-quality plugin-check` (exit 0), `total-recall csearch health --json` (degraded, 595 ms) |
