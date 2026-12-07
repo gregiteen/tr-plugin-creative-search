@@ -20,9 +20,10 @@ Search normalization distinguishes `ok`, `empty`, `degraded` and `error`. Empty 
 
 The explicit remember path resolves the existing native host CLI, runs its memory owner, and checks child status/error/signal. Its receipt and command exit agree; no output substring decides success. CLI fixtures mock configuration, network and subprocess writes, and restore globals/exit state after each case. Real host dispatch/config replay, compiler consumption, scheduled execution and UI mount remain separate acceptance boundaries.
 
-## 1. Web Component Topology
+## 1. Historical Card Web Component Topology (Retired — Replaced by `ui/home.js` Source Desk)
 Reuse the same result model for initial and follow-up queries. Keep context generation a local configuration projection and verify that the host actually consumes it.
-Custom element `<tr-creative-search-card>` registered in `ui/card.js` and loaded inside Total Recall's sandboxed iframe container.
+Note (2026-12-07): `<tr-creative-search-card>` (`ui/card.js`) and regex prose parsing in Sections 1–4 below were retired on 2026-11-08 and replaced by `<tr-creative-search-home>` in `ui/home.js`, which invokes all commands with `--json` and parses structured JSON directly. Legacy `ui/csearch-main.js` and `ui/csearch-settings.js` remain unregistered in `plugin.json`.
+Custom element `<tr-creative-search-card>` (retired) was originally designed as:
 
 ```
 <tr-creative-search-card>
@@ -68,3 +69,9 @@ Keep the existing explicit settings and environment precedence. Resolve an absen
 ## DOCS-QS-01 — Workflow evidence boundary
 
 The owner README links to authored documentation under `docs/`. The quick start describes local execution separately from configured runtime behavior. The owner test injects fetch and fake search responses. No live query or provider readiness was checked. The capture is stored once and linked from the [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## CLI Entry-Point Testability & Config Semantics (2026-12-07)
+
+- `cli.mjs` `run(argv, { host } = {})` and `config.mjs` `run(argv, host)` accept an optional `host` parameter (defaulting to the native `TR_PACKAGE_ROOT` / `process.cwd()` host) so isolated Vitest suites can exercise full CLI dispatch and SSSS settings persistence against a disposable temporary brain without touching machine state.
+- `config.mjs` `set` parses values by the declared type of `DEFAULTS[key]` (array, integer, boolean, string) rather than `!isNaN(value)`, ensuring empty strings clear `searxngUrl` cleanly and comma-separated lists strip blank tokens.
+- `cli.mjs` `deep` slices extracted follow-up keywords by `cfg.deepResearchSteps` rather than a hardcoded constant.

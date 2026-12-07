@@ -20,11 +20,11 @@ The CLI and capability are acceptance prerequisites for this card. A configured 
 - Deep research returns a deduplicated cited report including follow-up sources, with failed probes disclosed. An entirely failed probe set fails the command.
 - Help must not load settings, search or write memory. Cover these contracts with isolated fixtures on the Mac mini; do not perform live saves during tests. Keep card code intact and leave installed-host/live acceptance open until separately proven.
 
-## 1. Product Objective
-Deep search returns one deduplicated report including follow-up sources. Verify the installed configuration, context contribution and card mount as independent paths.
-Deliver a purpose-built, radically useful card interface for `tr-plugin-creative-search` (Creative Search). Replace the legacy terminal dump deck and fantasy branding with authentic SearXNG search execution, structured result rendering, and real engine health diagnostics.
+## 1. Product Objective (Superseded UI Card → Native Source Desk)
+Deep search returns one deduplicated report including follow-up sources and honors configured `deepResearchSteps`. Verify the installed configuration, context contribution and Native Home mount as independent paths.
+The legacy `<tr-creative-search-card>` (`ui/card.js`) requirements below (Sections 2) were retired on 2026-11-08 in favor of the Native Home Source Desk (`ui/home.js`, `DESIGN.md`, and `ui/chunks/`), which preserves canonical `Creative Search` branding, authentic JSON-backed diagnostics, structured text-safe source rendering, and explicit on-demand probes (no network probe on mount).
 
-## 2. First Principles Requirements
+## 2. Historical Card Requirements (Retired — Replaced by Source Desk)
 
 ### REQ-ID: Canonical Identity
 - Title must be `Creative Search` (from repository identity).
@@ -69,3 +69,10 @@ Use the existing shared Auth endpoint when no explicit search instance is config
 ## DOCS-QS-01 — Quick-start acceptance
 
 Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## 2026-12-07 Scoped CLI & Verification Requirements
+
+Derived from the 2026-12-07 audit (`GAP-01`–`GAP-04`):
+- **REQ-CLI-TEST:** Isolated owner regression tests (`cli.spec.mjs`) must exercise `cli.mjs` `run(argv)` and `config.mjs` `run(argv)` end-to-end across all eight subcommands (`query`, `categories`, `deep`, `remember`, `stats`, `health`, `engines`, `config`) plus `--help`, using mocked fetch, a disposable temporary SSSS brain, and a disposable subprocess stub for `TR_CLI` (zero real memory writes or live network calls).
+- **REQ-DEEP-STEPS:** `csearch deep` must honor the validated `deepResearchSteps` setting (1..5) when scheduling follow-up keyword probes.
+- **REQ-CFG-SET:** `csearch config set` must preserve string types (allowing `searxngUrl ""` to clear an explicit endpoint without numeric coercion), ignore empty comma-separated segments in `categories`/`engines`, support `--json` output, and print `total-recall csearch config` in its usage text.

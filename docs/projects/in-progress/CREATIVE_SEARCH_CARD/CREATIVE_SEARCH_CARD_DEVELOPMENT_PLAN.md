@@ -27,21 +27,8 @@
 4. Add `cli.spec.mjs` with mocked fetch/configuration and a fail-closed subprocess stub. Exercise JSON parseability, flag placement, empty/partial/all-failed responses, transport/format/timeout errors, memory exit/signal/spawn outcomes and deep follow-ups without real saves.
 5. Run the complete owner source suite in place on the Mac mini with one worker and no cache. Inspect raw results, source syntax and manifest consistency; append exact evidence and outstanding live gates to the tracker. Do not treat fixtures as installed-host or live-provider acceptance.
 
-## Phase 1: Card Implementation (`ui/card.js`)
-- [ ] Implement `CreativeSearchCard` extending `HTMLElement`.
-- [ ] Connect `this.host.run('health')` on mount; parse authentic latency and engine counts.
-- [ ] Implement category selection chips (`general`, `it`, `science`, `news`).
-- [ ] Implement query submission dispatches; parse and render structured result items with clickable links.
-- [ ] Remove all legacy terminal `<pre id="card-out">` blocks and pseudo-equalizers.
-
-## Phase 2: Testing & Syntax Validation
-- [ ] Validate card JavaScript syntax and Web Component registration.
-- [ ] Verify `csearch health` and `csearch query` integration through `this.host.run`.
-- Verify the normal owner suite after excluding generated skill fixtures. Cover clean empty results and empty results with upstream failures, then run the installed read-only query with structured output.
-
-## Phase 3: Live Visual Inspection
-- [ ] Rebuild frontend if necessary and trigger browser reload on `http://localhost:3000/plugins`.
-- [ ] Verify card displays authentic title "Creative Search", real latency (e.g. 1051ms), real engines list, and live search results.
+## Phase 1–3: Legacy Card (`ui/card.js`) — Retired
+Superseded on 2026-11-08 by Native Home replacement (`ui/home.js` Source Desk, `DESIGN.md`, `ui/chunks/`). Do not recreate `ui/card.js`.
 
 ## Native Home replacement
 
@@ -60,3 +47,16 @@
 1. Read the manifest, command help, and owner implementation.
 2. Run the selected local CLI or isolated fixture and record its output and exit status.
 3. Link the quick start and one shared capture, then verify all added relative links and whitespace. The [Quick start and screenshot](../../../QUICKSTART.md#local-verification) carries the outcome.
+
+## Phase 5: CLI Defect Fixes & Isolated Regression Suite (`cli.spec.mjs`) — 2026-12-07
+
+1. Add backward-compatible optional `host` injection to `cli.mjs` `run(argv, { host } = {})` and `config.mjs` `run(argv, host)`, and make `deep` honor `cfg.deepResearchSteps`.
+2. Fix `config.mjs` `set` type parsing (preserve strings including `""`, filter blank comma-separated items, support `--json`, fix usage string `total-recall csearch config`).
+3. Add `cli.spec.mjs` covering:
+   - Side-effect-free `help` / `--help` / `-h` / `--json` (no config read, no fetch, no subprocess).
+   - `query` and `categories` option parsing (`--json`, `--categories`, `--`, unknown/missing option errors, empty query errors) and `ok` / `empty` / `degraded` / `error` / HTTP 403 / invalid JSON states.
+   - `health`, `engines`, and `stats` (ok, degraded, all-failed exit 1, prototype-colliding engine names such as `constructor` and `toString`).
+   - `remember` (empty search skips writer; disposable `TR_CLI` subprocess stub exercising exit 0, nonzero exit code propagation, signal termination, and missing CLI error — zero real memory saves).
+   - `deep` (deduplicated initial + follow-up sources in returned `report`, `deepResearchSteps` bound, failed probe disclosures, all-failed exit 1).
+   - `config` (`show --json` Auth redaction and `endpointSource`/`endpointConfigured`, `set` including clearing `searxngUrl`, `apply`, `reset`, and SSSS readback in a temporary brain).
+4. Run `npm test`, `node -c` across all JS/MJS sources, and `npm pack --dry-run`. Record exact commands, outputs, and remaining external host gates (`GATE-01`, `GATE-02`) in the tracker Action Log.

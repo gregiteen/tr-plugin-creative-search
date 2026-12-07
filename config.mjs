@@ -113,12 +113,13 @@ export async function configuredEngines(config, fetchImpl = fetch) {
   return { engines: data.engines.map(engine => ({ name: engine.name, categories: Array.isArray(engine.categories) ? engine.categories : [], enabled: engine.enabled === true })), categories: Array.isArray(data.categories) ? data.categories : [] };
 }
 
-export async function run(argv) {
-  const sub = argv[3] || 'show';
+export async function run(argv, host) {
   const json = argv.includes('--json');
+  const positional = argv.slice(3).filter(arg => arg !== '--json');
+  const sub = positional[0] || 'show';
   switch (sub) {
     case 'show': {
-      const { config, endpointSource } = await readSettings();
+      const { config, endpointSource } = await readSettings(host);
       const c = {
         ...config,
         searxngUrl: endpointSource === 'auth' ? '' : config.searxngUrl,
@@ -137,9 +138,9 @@ export async function run(argv) {
       return { data: c };
     }
     case 'set': {
-      const key = argv[4], value = argv[5];
+      const key = positional[1], value = positional[2];
       if (!key || value === undefined) {
-        console.error('Usage: total-recall csearch-config set <key> <value>');
+        console.error('Usage: total-recall csearch config set <key> <value>');
         console.log('\nValid keys:');
         for (const [k, desc] of Object.entries(CATEGORY_DESCRIPTIONS)) {
           console.log(`  ${k} — ${desc}`);
@@ -148,43 +149,40 @@ export async function run(argv) {
         return;
       }
       if (!Object.hasOwn(DEFAULTS, key)) throw new Error(`Unsupported setting: ${key}`);
-      const { plugin, store } = await hostApi();
+      const { plugin, store } = await hostApi(host);
       const c = validateConfig(store.readPluginRecord(plugin)?.search_config || {});
-      // Parse numbers, booleans, and arrays
+      // Parse arrays, numbers, booleans, and strings according to declared default type
       if (key === 'categories' || key === 'engines') {
-        c[key] = value ? value.split(',').map(s => s.trim()) : [];
-      } else if (key === 'deepResearchSteps' || key === 'maxResults' || key === 'timeoutMs') {
+        c[key] = value ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
+      } else if (typeof DEFAULTS[key] === 'number') {
         c[key] = Number(value);
-      } else if (value === 'true') {
-        c[key] = true;
-      } else if (value === 'false') {
-        c[key] = false;
-      } else if (!isNaN(value)) {
-        c[key] = +value;
+      } else if (typeof DEFAULTS[key] === 'boolean') {
+        c[key] = value === 'true' ? true : value === 'false' ? false : value;
       } else {
         c[key] = value;
       }
-      await saveConfig(c);
-      console.log(` Set ${key} = ${JSON.stringify(c[key])}`);
-      return { data: { [key]: c[key] } };
+      const saved = await saveConfig(c, host);
+      if (json) console.log(JSON.stringify({ [key]: saved[key] }));
+      else console.log(` Set ${key} = ${JSON.stringify(saved[key])}`);
+      return { data: { [key]: saved[key] } };
     }
     case 'apply': {
-      const patch = JSON.parse(argv[4]);
-      const { plugin, store } = await hostApi();
+      const patch = JSON.parse(positional[1]);
+      const { plugin, store } = await hostApi(host);
       const current = store.readPluginRecord(plugin)?.search_config || {};
-      const updated = await saveConfig({ ...current, ...patch });
+      const updated = await saveConfig({ ...current, ...patch }, host);
       console.log(JSON.stringify(updated)); return { data: updated };
     }
     case 'engines': {
-      const data = await configuredEngines(await loadConfig());
+      const data = await configuredEngines(await loadConfig(host));
       console.log(JSON.stringify(data)); return { data };
     }
     case 'reset':
-      await saveConfig({ ...DEFAULTS });
+      await saveConfig({ ...DEFAULTS }, host);
       console.log(json ? JSON.stringify(DEFAULTS) : ' Config reset to defaults');
       return { data: { ...DEFAULTS } };
     default:
-      console.log('Usage: total-recall csearch-config show|set <key> <value>|reset');
+      console.log('Usage: total-recall csearch config show|set <key> <value>|apply <JSON>|engines|reset');
       console.log('\nValid keys:');
       for (const [k, desc] of Object.entries(CATEGORY_DESCRIPTIONS)) {
         console.log(`  ${k} — ${desc}`);

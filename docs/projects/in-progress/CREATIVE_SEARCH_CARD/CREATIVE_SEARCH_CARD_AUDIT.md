@@ -107,3 +107,33 @@ The owner README is the explanation entry point. Its generated or previously mod
 The owner test injects fetch and fake search responses. No live query or provider readiness was checked.
 
 Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).
+
+## Code-vs-Docs Reconciliation Audit — 2026-12-07
+
+**Baseline in isolated checkout:**
+- `npm test` (`vitest run --exclude '**/.*/**'`) passed **7/7** tests in `config.spec.mjs` (Vitest 4.1.12, exit 0).
+- `node -c` passed on `cli.mjs`, `config.mjs`, `generator.mjs`, `ui/home.js`, `ui/csearch-main.js`, `ui/csearch-settings.js`, and `ui/index.js` (exit 0).
+- `total-recall code-quality plugin-check` failed with sandbox `EPERM` on host vault path (`/Users/gregoryiteen/.agent/skills/total-recall/memory-vault/system/plugins/code-quality.md`); host-level gates and live-daemon checks cannot run inside this isolated sandbox checkout.
+
+**Disagreements between project docs and current repository:**
+1. **Retired card (`ui/card.js`) vs active Native Home (`ui/home.js`):**
+   - Sections 1–4 of this audit, Sections 1–2 of `PRD.md`, Sections 1–4 of `ARCHITECTURE.md`, Phases 1–3 of `DEVELOPMENT_PLAN.md`, and Phases 1–3 + CS-A4 card acceptance of `PROJECT_TRACKER.md` still describe `<tr-creative-search-card>` in `ui/card.js` (dark `#041a1a` theme, regex prose parsing, health probe on mount, legacy "Prism Scout" manifest findings).
+   - In the current repository, `ui/card.js` does not exist. `plugin.json` registers only `ui/home.js` (`<tr-creative-search-home>`, "Source Desk") using `DESIGN.md` warm-paper tokens (`#f5eee8`, `#773b54`), JSON CLI calls (`--json`), no network probe on mount, and four SSSS workflow blocks in `ui/chunks/` covering 8/8 CLI operations.
+   - Legacy files `ui/csearch-main.js`, `ui/csearch-settings.js`, and `ui/index.js` remain on disk but are not registered in `plugin.json`.
+2. **Stale unchecked CLI implementation items vs implemented `cli.mjs`:**
+   - `PROJECT_TRACKER.md` still shows `CS-A1`, `CS-A2/3`, `CS-A4`, and the FLEET-01 backend implementation items unchecked, even though `cli.mjs` already implements option parsing (`--json`, `--categories`, `--`), side-effect-free `--help`, structured `ok`/`empty`/`degraded`/`error` normalization, `Object.create(null)` stats accumulator, `remember` child-process status/signal/error propagation, and `deep` follow-up deduplication and returned `report`.
+   - However, those items are legitimately incomplete at the verification layer because **`cli.spec.mjs` was never added**.
+
+**Verified remaining code and test gaps:**
+- **GAP-01 (Missing CLI regression suite `cli.spec.mjs`):** `config.spec.mjs` (7 tests) tests `resolveSearchSettings`, `validateConfig`, `searchSearXNG`, `generateContext`, and `configuredEngines`, but provides zero test coverage of `cli.mjs` `run(argv)` (option parsing, `--help` side-effect freedom, `query`, `categories`, `health`, `engines`, `stats` prototype-key safety, `remember` subprocess exit/signal/spawn handling, `deep` follow-up report assembly) or `config.mjs` `run(argv)` (`show`/`set`/`apply`/`reset` SSSS readback and Auth URL redaction).
+- **GAP-02 (`cli.mjs` `deep` ignores `cfg.deepResearchSteps`):** `cli.mjs:298` hardcodes `keywords.slice(0, 3)` instead of honoring validated `cfg.deepResearchSteps` (1..5).
+- **GAP-03 (`config.mjs` `set` bugs):**
+  - `config.mjs:162` coerces empty string `""` to `0` (`!isNaN("") === true`), breaking `csearch config set searxngUrl ""` (clearing an explicit URL to fall back to shared Auth).
+  - `config.mjs:155` does not `.filter(Boolean)` when splitting comma-separated `categories`/`engines`, so trailing commas fail validation.
+  - `config.mjs:142,187` print stale usage `total-recall csearch-config` instead of `total-recall csearch config`.
+  - `config.mjs:168` does not emit JSON when `--json` is passed to `config set`.
+- **GAP-04 (Testability seam for isolated host injection):** `cli.mjs:188` `run(argv)` and `config.mjs:116` `run(argv)` do not accept an optional `host` argument, preventing isolated Vitest cases from exercising the full CLI entry point against a temporary SSSS brain without mutating machine state.
+
+**External operator / host gates (outside isolated checkout):**
+- **GATE-01:** Unlocked-host `total-recall code-quality plugin-check` / `total-recall code-quality run --tier full --json`.
+- **GATE-02:** Clean installed-host verification of `generator.mjs` compiler consumption, live `remember` memory receipt, and selected-node scheduled `*/30 * * * *` health task execution.
