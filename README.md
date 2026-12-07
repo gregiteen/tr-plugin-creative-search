@@ -4,7 +4,7 @@
 
 Source Desk runs focused searches, category lookups and deeper research through the existing CLI. It exposes observed engine evidence and read-only settings. Its [design](DESIGN.md) and [SSSS blocks](ui/chunks) are owner-editable.
 
-SearXNG metasearch plugin. Its manifest registers query, categories, deep, remember, health, engines and stats under `csearch`, a context generator, a half-hour health task and two UI sources. Registration is distinct from functional installed-host verification.
+SearXNG metasearch plugin. Its manifest registers query, categories, deep, remember, health, engines and stats under `csearch`, a context generator, a half-hour health task, native Home (Source Desk), and SSSS UI blocks. Registration is distinct from functional installed-host verification.
 
 ## Configuration and commands
 

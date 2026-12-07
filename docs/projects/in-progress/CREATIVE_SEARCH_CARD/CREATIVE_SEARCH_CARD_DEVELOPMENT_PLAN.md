@@ -33,7 +33,7 @@
 ## Phase 2: Testing & Syntax Validation
 - [x] Validate JavaScript syntax (`node -c ui/home.js cli.mjs config.mjs generator.mjs`) and Web Component registration.
 - [x] Verify the normal owner suite (`npm run test`, excluding generated dot-directories) and installed read-only `csearch` structured output.
-- [ ] Add `cli.spec.mjs` covering `cli.mjs` `run(argv)` and `config.mjs` `run(argv)` end-to-end with isolated fixtures and fail-closed memory-writer stubs.
+- [x] Add `cli.spec.mjs` covering `cli.mjs` `run(argv)` and `config.mjs` `run(argv)` end-to-end with isolated fixtures and fail-closed memory-writer stubs.
 
 ## Phase 3: Live Visual Inspection & External Operator Gates
 - [ ] Live visual inspection of mounted Source Desk in host UI (`http://localhost:3000/plugins`) — external operator gate.

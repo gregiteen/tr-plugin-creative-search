@@ -185,7 +185,7 @@ function rememberToTR(title, body, tags) {
   } catch (error) { return { ok: false, exitCode: null, error: error.message }; }
 }
 
-export async function run(argv) {
+export async function run(argv, host) {
   const subcommand = argv[3] || 'help';
   const args = argv.slice(4);
   const optionsEnd = args.indexOf('--');
@@ -196,7 +196,7 @@ export async function run(argv) {
   }
   try {
     if (!COMMANDS.includes(subcommand)) throw new Error(`Unknown subcommand: ${subcommand}`);
-    if (subcommand === 'config') return await configure([argv[0], argv[1], argv[2], ...args]);
+    if (subcommand === 'config') return await configure([argv[0], argv[1], argv[2], ...args], host);
     const parsed = parseOptions(args, subcommand === 'query');
     let query = parsed.terms.join(' ').trim();
     if (['query', 'deep', 'remember'].includes(subcommand) && !query) throw new Error(`Usage: total-recall csearch ${subcommand} <terms> [--json]`);
@@ -207,7 +207,7 @@ export async function run(argv) {
       query = parsed.terms.slice(1).join(' ').trim();
       if (!query) throw new Error('Usage: total-recall csearch categories <cat1,cat2> <terms> [--json]');
     } else if (subcommand === 'categories' && parsed.terms.length > 1) throw new Error('categories list does not accept search terms');
-    const cfg = await loadConfig();
+    const cfg = await loadConfig(host);
     categories ??= cfg.categories.join(',');
 
     switch (subcommand) {
@@ -295,7 +295,7 @@ export async function run(argv) {
         const initial = unique(probes.flatMap(result => result.results || [])).slice(0, 10);
         const keywords = extractKeywords(initial.flatMap(result => [result.title, result.content].filter(text => typeof text === 'string')), 5);
         const followUps = [];
-        for (const keyword of keywords.slice(0, 3)) {
+        for (const keyword of keywords.slice(0, cfg.deepResearchSteps)) {
           const next = await probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg, selection });
           probes.push(next); followUps.push(...next.results || []);
         }
