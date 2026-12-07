@@ -24,11 +24,12 @@ afterEach(() => {
   for (const dir of temporary.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** Create an isolated temp brain with creative-search installed so tests never touch ~/.agent. */
+/** Create an isolated temp brain with creative-search and a stub auth plugin so tests never touch ~/.agent. */
 function isolatedWorkspace(env = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'creative-search-cli-'));
   temporary.push(root);
-  const pluginDir = path.join(root, '.agent', 'skills', 'total-recall', 'plugins', 'creative-search');
+  const pluginsRoot = path.join(root, '.agent', 'skills', 'total-recall', 'plugins');
+  const pluginDir = path.join(pluginsRoot, 'creative-search');
   fs.mkdirSync(path.join(pluginDir, 'ui'), { recursive: true });
   fs.mkdirSync(path.join(pluginDir, 'skills', 'creative-search'), { recursive: true });
   for (const rel of [
@@ -42,11 +43,44 @@ function isolatedWorkspace(env = {}) {
   ]) {
     fs.copyFileSync(path.join(REPO_ROOT, rel), path.join(pluginDir, rel));
   }
+  const authDir = path.join(pluginsRoot, 'auth');
+  fs.mkdirSync(authDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(authDir, 'plugin.json'),
+    JSON.stringify({
+      id: 'auth',
+      name: 'Auth Stub',
+      version: '1.0.0',
+      description: 'Isolated auth stub for CLI tests',
+      runtime: {
+        modules: {
+          'host-secrets-store': './host-secrets-store.mjs',
+          'secrets-store': './secrets-store.mjs',
+        },
+      },
+      ui: {
+        home: 'home',
+        design_tokens: 'DESIGN.md',
+        elements: [{ id: 'home', kind: 'panel', tag: 'tr-auth-stub-home', module: 'home.js', description: 'Stub' }],
+      },
+    }),
+    'utf8',
+  );
+  fs.writeFileSync(path.join(authDir, 'DESIGN.md'), '# Stub\n', 'utf8');
+  fs.writeFileSync(path.join(authDir, 'home.js'), 'export {};\n', 'utf8');
+  fs.writeFileSync(path.join(authDir, 'host-secrets-store.mjs'), 'export function hostSecretsBrainDir() { return ""; }\n', 'utf8');
+  fs.writeFileSync(
+    path.join(authDir, 'secrets-store.mjs'),
+    'export async function getSecret(_dir, name) {\n  const val = process.env.TEST_AUTH_SEARXNG_URL || "";\n  if (name === "SEARXNG_URL" && val) return { found: true, value: val };\n  return { found: false };\n}\n',
+    'utf8',
+  );
   vi.spyOn(process, 'cwd').mockReturnValue(root);
+  vi.stubEnv('HOME', root);
   vi.stubEnv('AGENT_DIR', path.join(root, '.agent'));
   vi.stubEnv('TR_PACKAGE_ROOT', PACKAGE_ROOT);
   vi.stubEnv('SEARXNG_URL', env.SEARXNG_URL ?? 'https://search.example.test');
   vi.stubEnv('TR_CLI', env.TR_CLI ?? '');
+  vi.stubEnv('TEST_AUTH_SEARXNG_URL', env.TEST_AUTH_SEARXNG_URL ?? '');
   return { root, pluginDir };
 }
 
@@ -354,6 +388,18 @@ describe('Creative Search CLI (run)', () => {
     const reloaded = await loadConfig();
     expect(reloaded).toMatchObject({ searxngUrl: '', maxResults: 25 });
     expect(await generateContext()).toContain('instance URL unset');
+
+    // Auth fallback redacts endpoint value in `config show --json`
+    vi.stubEnv('TEST_AUTH_SEARXNG_URL', 'https://auth-secret.example.org');
+    stdout.length = 0;
+    const authShown = await run(argv('config', 'show', '--json'));
+    expect(authShown.data).toMatchObject({
+      searxngUrl: '',
+      endpointSource: 'auth',
+      endpointConfigured: true,
+    });
+    expect(JSON.parse(stdout.pop())).toEqual(authShown.data);
+    vi.stubEnv('TEST_AUTH_SEARXNG_URL', '');
 
     const applied = await run(argv('config', 'apply', '{"defaultLang":"fr","searxngUrl":"https://applied.example.org"}'));
     expect(applied.data).toMatchObject({ defaultLang: 'fr', searxngUrl: 'https://applied.example.org' });
