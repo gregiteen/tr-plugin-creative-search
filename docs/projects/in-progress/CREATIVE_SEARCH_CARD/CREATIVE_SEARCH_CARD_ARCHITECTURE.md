@@ -68,3 +68,10 @@ Keep the existing explicit settings and environment precedence. Resolve an absen
 ## DOCS-QS-01 — Workflow evidence boundary
 
 The owner README links to authored documentation under `docs/`. The quick start describes local execution separately from configured runtime behavior. The owner test injects fetch and fake search responses. No live query or provider readiness was checked. The capture is stored once and linked from the [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## Reconciliation notes (2026-12-07)
+
+- **Active UI topology:** Sections 1–4 above describe the retired `<tr-creative-search-card>` (`ui/card.js`) design and regex prose parser. The active runtime registers `<tr-creative-search-home>` in `ui/home.js` (`plugin.json` `ui.home: "home"`) consuming `--json` envelopes from `this.host.run(command, options)` with warm editorial tokens from `DESIGN.md` and four SSSS chunks in `ui/chunks/`.
+- **Config value coercion:** `config.mjs` `set` must parse numeric keys (`deepResearchSteps`, `maxResults`, `timeoutMs`) and boolean keys (`autoSave`, `includeSnippets`) explicitly by key type and treat string keys (`searxngUrl`, `defaultLang`) as strings without coercing `""` to `0`.
+- **Deep research step bound:** `cli.mjs` `deep` slices extracted follow-up keywords by `cfg.deepResearchSteps` rather than a hardcoded `3`.
+- **Isolated CLI test architecture:** `cli.spec.mjs` exercises `run(argv)` directly with mocked `fetch`, isolated temp SSSS brain hosts (`total-recall-brain` from `node_modules`), and disposable Node stub scripts via `TR_CLI` for `remember` exit/signal/error testing, restoring `process.exitCode`, stdout/stderr spies, env vars, and globals in `afterEach`.

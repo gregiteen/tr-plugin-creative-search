@@ -295,7 +295,7 @@ export async function run(argv) {
         const initial = unique(probes.flatMap(result => result.results || [])).slice(0, 10);
         const keywords = extractKeywords(initial.flatMap(result => [result.title, result.content].filter(text => typeof text === 'string')), 5);
         const followUps = [];
-        for (const keyword of keywords.slice(0, 3)) {
+        for (const keyword of keywords.slice(0, cfg.deepResearchSteps)) {
           const next = await probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg, selection });
           probes.push(next); followUps.push(...next.results || []);
         }

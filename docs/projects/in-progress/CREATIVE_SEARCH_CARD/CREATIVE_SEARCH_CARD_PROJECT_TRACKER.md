@@ -10,21 +10,21 @@
 
 ## Capability and CLI gate
 
-- [ ] **CS-A1:** Publish working structured query/category/health results and side-effect-free help; assert JSON parses and an empty result differs from a failed request.
-- [ ] **CS-A2/3:** Propagate memory writer and all-failed stats errors; verify configuration readback and scheduled health in a clean host installation.
-- [ ] **CS-A4 / PIC-012–014/022:** Include follow-ups in the final cited report, prove config replay and installed compiler consumption, and mount the functional card/settings against the same owner operations.
-- [ ] Accept the existing card only after it uses owner result items and displays partial/unavailable state truthfully.
+- [x] **CS-A1:** Publish working structured query/category/health results and side-effect-free help; assert JSON parses and an empty result differs from a failed request. *(Verified in `cli.spec.mjs` and `config.spec.mjs`; 15/15 passing.)*
+- [ ] **CS-A2/3:** Propagate memory writer and all-failed stats errors; verify configuration readback and scheduled health in a clean host installation. *(Memory-writer exit propagation, all-failed stats, and isolated SSSS config round-trip verified in `cli.spec.mjs`; clean-host install, live memory receipt, and selected-node scheduled health remain external host gates.)*
+- [ ] **CS-A4 / PIC-012–014/022:** Include follow-ups in the final cited report, prove config replay and installed compiler consumption, and mount the functional UI against the same owner operations. *(Deep follow-up report, `deepResearchSteps` bound, and isolated `generateContext` readback verified in `cli.spec.mjs`; Source Desk verified in CS-H01/CS-H02; installed compiler consumption remains an external host gate.)*
+- [x] ~~Accept the existing card only after it uses owner result items and displays partial/unavailable state truthfully.~~ *(Superseded on 2026-11-08 by CS-H01/CS-H02: `ui/card.js` retired in favor of Source Desk `ui/home.js` consuming `--json` envelopes.)*
 
 The earlier checked JSON item is superseded by the reproduction in the audit.
 
 ### FLEET-01 backend implementation
 
 - [x] Read all five owner plans, verify the current Search API/JSON implementation and pass the isolated **5/5** owner baseline on the Mac mini.
-- [ ] Implement one native JSON object with real results and option parsing across the owner CLI.
-- [ ] Repair empty/degraded/unavailable, aggregate failure and memory child-exit semantics.
-- [ ] Return the deduplicated deep report including follow-up sources.
-- [ ] Add isolated regression coverage with no real memory saves; verify the complete owner suite and source/manifest consistency.
-- [ ] Installed-host/live gates: unlock/read-only host readiness, actual `csearch query --json`, configuration replay, memory receipt, compiler contribution, selected-node scheduled health, card/settings mount and visual acceptance. No live persistence or installation is authorized in this pass.
+- [x] Implement one native JSON object with real results and option parsing across the owner CLI. *(Verified in `cli.spec.mjs`.)*
+- [x] Repair empty/degraded/unavailable, aggregate failure and memory child-exit semantics. *(Verified in `cli.spec.mjs` and `config.spec.mjs`.)*
+- [x] Return the deduplicated deep report including follow-up sources. *(Fixed `deepResearchSteps` bound in `cli.mjs` and verified in `cli.spec.mjs`.)*
+- [x] Add isolated regression coverage (`cli.spec.mjs`) with no real memory saves; fix CS-D1–CS-D3; verify the complete owner suite and source/manifest consistency. *(15/15 Vitest, 6/6 `node --check`, `npm pack --dry-run` exit 0.)*
+- [ ] Installed-host/live gates: unlock/read-only host readiness, actual `csearch query --json`, configuration replay, live memory receipt, installed compiler contribution, and selected-node scheduled health. *(External host gate; blocked in sandboxed worktree where `total-recall` exits 1.)*
 
 ## Phases
 
@@ -44,8 +44,8 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 - [x] Verify node syntax and element definition (`node -c ui/card.js`)
 - [x] Test CLI subcommands with `--json`
 
-### ⏳ Phase 3: Visual Verification
-- [ ] Visual inspection on `http://localhost:3000/plugins`
+### ✅ Phase 3: Visual Verification (Superseded by Source Desk CS-H01/CS-H02)
+- [x] ~~Visual inspection on `http://localhost:3000/plugins`~~ *(Superseded on 2026-11-08 by native Source Desk `ui/home.js` mount and verification in CS-H01/CS-H02.)*
 
 ---
 
@@ -83,5 +83,7 @@ Goal: document the local workflow and capture evidence for the supported path.
 | 2026-11-08T23:22Z | Codex | CS-AUTH verified | Authenticated settings reported Auth source and kept the endpoint private. Health reached the instance in 1,044 ms with five results and two upstream failures. Query returned 15 results from six engines with four upstream failures. Both reported degraded. Seven owner tests passed. Four page blocks cover 8/8 operations and 23 bindings. | Authenticated config, health and query, owner Vitest, installed catalog |
 | 2026-11-21T07:54:30Z | Codex | DOCS-QS-01 owner README, guide, local command, and linked capture | Seven tests passed using an injected fetch adapter (exit 0). | [Quick start and screenshot](../../../QUICKSTART.md#local-verification) · [captured output](../../../evidence/quickstart-cli.png) |
 | 2026-12-01T08:15Z | Codex | Preserved the isolated test, declared plugin skill, and quick-start evidence in the fleet sweep | Full owner gates passed. The package dry run includes the skill, guide and capture | `total-recall code-quality run --tier full --json` and npm dry run |
+| 2026-12-07T13:32Z | Antigravity | Phase 1 audit and Phase 2 five-file doc reconciliation before source edits | Audited all owner source/UI/test files against the five project docs; baseline `npm test` 7/7, `node --check` 4/4, `npm pack --dry-run` 21 files; recorded retired `ui/card.js` supersession, missing `cli.spec.mjs`, CS-D1–CS-D3 defects, and sandbox host-CLI blockers | [Reconciliation audit](CREATIVE_SEARCH_CARD_AUDIT.md#reconciliation-audit--2026-12-07), PRD, Architecture, Plan, Tracker |
+| 2026-12-07T13:35Z | Antigravity | Phase 3 work: fixed CS-D1–CS-D3 (`config.mjs`, `cli.mjs`), updated `README.md`, added `cli.spec.mjs`, and ran full owner verification | `npm test` passed **15/15** (`config.spec.mjs` 7/7, `cli.spec.mjs` 8/8; exit 0); `node --check` passed 6/6 (exit 0); `npm pack --dry-run --cache /tmp/npm-cache` passed (exit 0, 21 files, 68.4 kB). External host gates remain open (sandboxed `total-recall` exits 1 with `googleApiKey` init error / `code-quality` `EPERM` on `~/.agent`). Project remains in `in-progress/`. | `cli.mjs`, `config.mjs`, `cli.spec.mjs`, `README.md`, `npm test` |
 
 - 2026-12-01T20:59:34Z — Codex verified the owner dependency update to SSSS 0.14.8. The configured gate commands passed on the Mac mini. Project scaffold repair separately reported a current 0.14.8 receipt.

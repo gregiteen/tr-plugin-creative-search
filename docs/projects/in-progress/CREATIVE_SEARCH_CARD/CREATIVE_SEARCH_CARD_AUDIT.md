@@ -107,3 +107,27 @@ The owner README is the explanation entry point. Its generated or previously mod
 The owner test injects fetch and fake search responses. No live query or provider readiness was checked.
 
 Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).
+
+---
+
+## Reconciliation audit — 2026-12-07
+
+**Scope and method:** Audited the current checkout (`cli.mjs`, `config.mjs`, `config.spec.mjs`, `generator.mjs`, `plugin.json`, `package.json`, `README.md`, `DESIGN.md`, `docs/QUICKSTART.md`, `skills/creative-search/SKILL.md`, `ui/home.js`, `ui/chunks/*`, `ui/csearch-main.js`, `ui/csearch-settings.js`, `ui/index.js`) against all five project documents in `docs/projects/in-progress/CREATIVE_SEARCH_CARD/`. No source files were modified during this audit.
+
+**Current baseline (2026-12-07):**
+- `npm test` (`vitest run --exclude '**/.*/**'`): passed **7/7** in `config.spec.mjs` (Vitest 4.1.12).
+- `node --check cli.mjs && node --check config.mjs && node --check generator.mjs && node --check ui/home.js`: passed (exit 0).
+- `npm pack --dry-run --cache /tmp/npm-cache`: passed (exit 0; 21 files, 68.4 kB tarball).
+- Host CLI checks in this sandboxed worktree: `total-recall csearch --help` and `total-recall git-sentinel status` exited 1 (`Error: Cannot access 'googleApiKey' before initialization`); `total-recall code-quality run --tier full --json` exited 1 (`EPERM` reading `~/.agent/skills/total-recall/memory-vault/system/plugins/code-quality.md`). Installed-host and live-instance verification therefore remains an external operator/host gate.
+
+**Code-vs-doc disagreements and stale items:**
+1. **Retired `ui/card.js` still referenced in docs:** `ui/card.js` does not exist. `plugin.json` registers only `ui/home.js` (`<tr-creative-search-home>`, "Source Desk") with `DESIGN.md` and four SSSS chunks under `ui/chunks/`. Legacy `ui/csearch-main.js`, `ui/csearch-settings.js`, and `ui/index.js` remain unreferenced by `plugin.json`, and `README.md` still mentions "two UI sources" and a settings scene. The PRD, Architecture, Development Plan, and Tracker still carry open items for `<tr-creative-search-card>` and `http://localhost:3000/plugins` visual inspection that were superseded by CS-H01/CS-H02 (Source Desk).
+2. **Backend repairs already implemented in `cli.mjs` and `config.mjs`, but tracker checkboxes stayed unchecked:**
+   - `cli.mjs` already implements option parsing before query construction (`parseOptions`), side-effect-free `--help`/`-h`/`help`, single-object `--json` output matching returned `data`, truthful exit codes, `ok`/`empty`/`degraded`/`error` normalization, `Object.create(null)` in `stats`, fail-closed `rememberToTR` child-exit/signal/error checking, and deduplicated initial + follow-up `deep` research reports.
+   - `config.mjs` already implements SSSS storage, HTTP(S) validation without embedded credentials, `SEARXNG_URL` env override, shared Auth fallback with endpoint redaction in `config show`, and dotted SearXNG engine names.
+3. **Missing automated CLI regression suite (`cli.spec.mjs`):** `DEVELOPMENT_PLAN.md` and `PROJECT_TRACKER.md` require `cli.spec.mjs` covering `run(argv)` end-to-end (JSON parseability, flag placement, `--` literal tokens, side-effect-free help, empty/degraded/all-failed probes, transport/HTTP 403/invalid JSON errors, prototype-colliding engine names in `stats`, `deep` follow-ups, and fail-closed `remember` subprocess outcomes without real memory saves). Only `config.spec.mjs` (7 tests) exists today.
+4. **Minor source defects found during audit:**
+   - **CS-D1 (`config.mjs:142,187`):** Usage text prints `total-recall csearch-config` instead of `total-recall csearch config`.
+   - **CS-D2 (`config.mjs:162-163`):** `config set <key> ""` evaluates `!isNaN("")` as `true` and coerces `""` to `0`, causing `config set searxngUrl ""` to fail validation with `Instance URL must be a string` instead of clearing the setting.
+   - **CS-D3 (`cli.mjs:298`):** `deep` hardcodes `keywords.slice(0, 3)` instead of honoring `cfg.deepResearchSteps` (configured 1–5, default 3).
+5. **External/live gates still genuinely open:** Clean-host plugin installation replay, installed-host compiler consumption of `generator.mjs`, live memory-write receipt via `total-recall csearch remember`, and selected-node scheduled `health` execution (`*/30 * * * *`) remain unverified in this isolated checkout and must stay open until verified on an unlocked host.

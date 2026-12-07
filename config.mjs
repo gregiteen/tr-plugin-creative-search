@@ -139,7 +139,7 @@ export async function run(argv) {
     case 'set': {
       const key = argv[4], value = argv[5];
       if (!key || value === undefined) {
-        console.error('Usage: total-recall csearch-config set <key> <value>');
+        console.error('Usage: total-recall csearch config set <key> <value>');
         console.log('\nValid keys:');
         for (const [k, desc] of Object.entries(CATEGORY_DESCRIPTIONS)) {
           console.log(`  ${k} — ${desc}`);
@@ -150,17 +150,13 @@ export async function run(argv) {
       if (!Object.hasOwn(DEFAULTS, key)) throw new Error(`Unsupported setting: ${key}`);
       const { plugin, store } = await hostApi();
       const c = validateConfig(store.readPluginRecord(plugin)?.search_config || {});
-      // Parse numbers, booleans, and arrays
+      // Parse numbers, booleans, arrays, and strings by setting type
       if (key === 'categories' || key === 'engines') {
         c[key] = value ? value.split(',').map(s => s.trim()) : [];
       } else if (key === 'deepResearchSteps' || key === 'maxResults' || key === 'timeoutMs') {
         c[key] = Number(value);
-      } else if (value === 'true') {
-        c[key] = true;
-      } else if (value === 'false') {
-        c[key] = false;
-      } else if (!isNaN(value)) {
-        c[key] = +value;
+      } else if (key === 'autoSave' || key === 'includeSnippets') {
+        c[key] = value === 'true' ? true : value === 'false' ? false : value;
       } else {
         c[key] = value;
       }
@@ -184,7 +180,7 @@ export async function run(argv) {
       console.log(json ? JSON.stringify(DEFAULTS) : ' Config reset to defaults');
       return { data: { ...DEFAULTS } };
     default:
-      console.log('Usage: total-recall csearch-config show|set <key> <value>|reset');
+      console.log('Usage: total-recall csearch config show|set <key> <value>|apply <JSON>|engines|reset');
       console.log('\nValid keys:');
       for (const [k, desc] of Object.entries(CATEGORY_DESCRIPTIONS)) {
         console.log(`  ${k} — ${desc}`);

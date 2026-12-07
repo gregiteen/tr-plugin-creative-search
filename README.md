@@ -4,7 +4,7 @@
 
 Source Desk runs focused searches, category lookups and deeper research through the existing CLI. It exposes observed engine evidence and read-only settings. Its [design](DESIGN.md) and [SSSS blocks](ui/chunks) are owner-editable.
 
-SearXNG metasearch plugin. Its manifest registers query, categories, deep, remember, health, engines and stats under `csearch`, a context generator, a half-hour health task and two UI sources. Registration is distinct from functional installed-host verification.
+SearXNG metasearch plugin. Its manifest registers config, query, categories, deep, remember, health, engines and stats under `csearch`, a context generator, a half-hour health task, and the Source Desk UI (`ui/home.js` with SSSS blocks in `ui/chunks`). Registration is distinct from functional installed-host verification.
 
 ## Configuration and commands
 
@@ -25,7 +25,7 @@ npx total-recall csearch engines
 npx total-recall csearch stats
 ```
 
-`csearch config show|set <key> <value>|apply <JSON>|reset` manages native settings. The settings scene loads and saves through the host CLI and reports failed commands. `config engines` reads the configured instance's real engine list; selected engines are validated before query execution. There are no browser-storage writes or legacy settings imports. Installed-host UI mount and live-instance proof remain required.
+`csearch config show|set <key> <value>|apply <JSON>|reset` manages native settings. Source Desk reads settings through the host CLI and reports failed commands. `config engines` reads the configured instance's real engine list; selected engines are validated before query execution. There are no browser-storage writes or legacy settings imports. Installed-host UI mount and live-instance proof remain required.
 
 ## Current verified limitations
 

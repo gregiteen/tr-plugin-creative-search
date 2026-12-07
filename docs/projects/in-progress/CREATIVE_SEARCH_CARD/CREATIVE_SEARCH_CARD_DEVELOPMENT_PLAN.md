@@ -60,3 +60,18 @@
 1. Read the manifest, command help, and owner implementation.
 2. Run the selected local CLI or isolated fixture and record its output and exit status.
 3. Link the quick start and one shared capture, then verify all added relative links and whitespace. The [Quick start and screenshot](../../../QUICKSTART.md#local-verification) carries the outcome.
+
+## Phase 5: Reconciliation, minor CLI fixes, and isolated CLI regression suite (2026-12-07)
+
+1. Reconcile all five project documents so superseded `ui/card.js` items are clearly marked as superseded by Source Desk (`ui/home.js`, CS-H01/CS-H02) and remaining isolated vs. host/live gates are explicit.
+2. Fix CS-D1 (`config.mjs` usage text `csearch-config` → `csearch config`), CS-D2 (`config.mjs` `set` empty-string coercion for string keys like `searxngUrl`), and CS-D3 (`cli.mjs` `deep` honoring `cfg.deepResearchSteps`).
+3. Update `README.md` to accurately describe the current `ui/home.js` + `ui/chunks/` UI surface.
+4. Add `cli.spec.mjs` covering `run(argv)` end-to-end with isolated fixtures and fail-closed `TR_CLI` subprocess stubs:
+   - Side-effect-free help (`help`, `--help`, `-h`, `query --help`, `--json`)
+   - Option parsing (`--json`, `--categories`, `--categories=`, `--` literal tokens, invalid options/missing values/empty query/extra args)
+   - `query --json` and `categories --json` (list & search, ok/empty/degraded/error, HTTP 403, invalid JSON)
+   - `health --json`, `engines --json`, and `stats --json` (partial failure, all-failed exit 1, prototype-colliding engine names)
+   - `deep --json` (deduplicated initial + follow-up sources, `deepResearchSteps` bound, failed probe disclosures, all-failed exit 1)
+   - `remember --json` (empty search skips writer, exit 0 `saved:true`, nonzero exit / missing `TR_CLI` `saved:false` + nonzero exit)
+   - SSSS `config` round-trip (`saveConfig`/`loadConfig`, `config show --json` Auth redaction, `config set searxngUrl ""`, `config apply`, `config reset`) and `generateContext` readback in an isolated temp brain.
+5. Run `npm test`, `node --check` on owner source modules, and `npm pack --dry-run --cache /tmp/npm-cache`, then record exact results and remaining external host/live blockers in `PROJECT_TRACKER.md`.

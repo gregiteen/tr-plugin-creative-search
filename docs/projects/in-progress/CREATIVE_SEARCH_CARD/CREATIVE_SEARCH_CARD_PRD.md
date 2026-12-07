@@ -69,3 +69,13 @@ Use the existing shared Auth endpoint when no explicit search instance is config
 ## DOCS-QS-01 — Quick-start acceptance
 
 Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## Reconciliation requirements (2026-12-07)
+
+- **UI surface alignment:** `ui/card.js` is superseded by the native Source Desk (`ui/home.js`, `<tr-creative-search-home>`, `DESIGN.md`, and `ui/chunks/*`). Requirements in Section 2 targeting `ui/card.js` and the dark `#041a1a` card theme are historical; active UI acceptance is governed by Source Desk and its SSSS chunks.
+- **CLI & config fidelity (CS-D1–CS-D3):**
+  - `config` usage output must reference `total-recall csearch config`, not `csearch-config`.
+  - `config set searxngUrl ""` must preserve an empty string so operators can clear an explicit URL override cleanly.
+  - `deep` must honor `cfg.deepResearchSteps` (1–5, default 3) when capping follow-up keyword probes.
+- **Automated CLI regression gate:** An isolated `cli.spec.mjs` suite must verify `run(argv)` across all eight subcommands (`query`, `categories`, `deep`, `remember`, `stats`, `health`, `engines`, `config`) plus side-effect-free help and SSSS config round-trip without contacting live providers or invoking the real Total Recall memory writer.
+- **Docs accuracy:** `README.md` must describe the current Source Desk (`ui/home.js`) and `ui/chunks/` surface accurately without claiming unmounted legacy UI sources.
