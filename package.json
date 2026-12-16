@@ -8,7 +8,7 @@
     "ssss": "ssss"
   },
   "devDependencies": {
-    "total-recall-brain": "3.52.22",
+    "total-recall-brain": "3.52.27",
     "vitest": "^4.1.10"
   },
   "license": "MIT",
@@ -26,9 +26,9 @@
     "generator.mjs"
   ],
   "dependencies": {
-    "@gregiteen/ssss-cli": "0.14.8"
+    "@gregiteen/ssss-cli": "0.17.0"
   },
   "overrides": {
-    "@ssss/cli": "npm:@gregiteen/ssss-cli@0.14.8"
+    "@ssss/cli": "npm:@gregiteen/ssss-cli@0.17.0"
   }
 }
