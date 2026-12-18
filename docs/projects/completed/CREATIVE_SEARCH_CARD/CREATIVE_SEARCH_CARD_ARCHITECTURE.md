@@ -72,3 +72,7 @@ The owner README links to authored documentation under `docs/`. The quick start 
 ## Configuration contract — 2026-12-18
 
 `config.mjs` owns subcommand dispatch for `total-recall csearch config`. It receives the CLI argv with the subcommand at index 3 (or after the `config` token) and its arguments after it. Each subcommand rejects unknown options and unexpected positional arguments before any write; `set` types the value from the declared `DEFAULTS` entry (`coerceSetting`), then validates and persists through the SSSS plugin record. Success and failure both return a single structured object under `--json`, and unknown subcommands exit 1. The deep-research path derives follow-up keywords while excluding words already in the query. Tests: `cli.spec.mjs` and `config.spec.mjs` (mock fetch, configuration and the memory writer).
+
+## Scheduled health task — 2026-12-18
+
+The manifest declares the half-hour `health` task with `placement: selected-node`. The Automations owner (`total-recall automations place creative-search --node cloud.mesh.ultrachat.app --task health`) records the node in the plugin record; the record reports `placement_state: selected` on both the local and cloud nodes after the manifest was pushed and pulled. The task runs on the cloud daemon. Deploy: required — the fresh selected-node receipt is recorded at the next 05:00Z slot.

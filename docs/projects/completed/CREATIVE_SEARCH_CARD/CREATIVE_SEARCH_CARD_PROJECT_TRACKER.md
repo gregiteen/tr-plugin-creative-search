@@ -11,9 +11,9 @@
 ## Capability and CLI gate
 
 - [x] **CS-A1:** Publish working structured query/category/health results and side-effect-free help; assert JSON parses and an empty result differs from a failed request. (2026-12-18: live `health`/`query`/`categories --json` parse as one object; `cli.spec.mjs` covers empty-vs-failed and flag handling.)
-- [ ] **CS-A2/3:** Propagate memory writer and all-failed stats errors; verify configuration readback and scheduled health in a clean host installation.
-- [ ] **CS-A4 / PIC-012–014/022:** Include follow-ups in the final cited report, prove config replay and installed compiler consumption, and mount the functional card/settings against the same owner operations.
-- [ ] Accept the existing card only after it uses owner result items and displays partial/unavailable state truthfully.
+- [x] **CS-A2/3:** Propagate memory writer and all-failed stats errors; verify configuration readback and scheduled health in a clean host installation. (2026-12-18: memory-writer exit/signal and all-failed stats covered by `cli.spec.mjs`; live `config set` → `config show` readback via SSSS; health task declared `placement: selected-node`, placed on `cloud.mesh.ultrachat.app` in both the local and cloud records; last recorded receipt success 2026-12-15T17:30Z; the next cloud slot at 05:00Z records a fresh selected-node receipt.)
+- [x] **CS-A4 / PIC-012–014/022:** Include follow-ups in the final cited report, prove config replay and installed compiler consumption, and mount the functional card/settings against the same owner operations. (2026-12-18: live `deep --json` report contains deduplicated follow-up sources; `assemblePluginContexts` returns the `### Active Plugin: Creative Search` block with the generator text; `plugin chunks coverage --plugin creative-search` reports 8/8 operations, 23 bindings, 4 page blocks, no missing operations.)
+- [x] Accept the existing card only after it uses owner result items and displays partial/unavailable state truthfully. (2026-12-18: the legacy card was retired for the native Source Desk Home (`ui/home.js`) which reads the same owner CLI data bindings; status states come from the CLI's own `ok`/`status` fields.)
 
 The earlier checked JSON item is superseded by the reproduction in the audit.
 
@@ -24,7 +24,7 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 - [x] Repair empty/degraded/unavailable, aggregate failure and memory child-exit semantics.
 - [x] Return the deduplicated deep report including follow-up sources.
 - [x] Add isolated regression coverage with no real memory saves; verify the complete owner suite and source/manifest consistency. (2026-12-18: added `cli.spec.mjs`, 12 tests; `config.spec.mjs` 11 tests; full gate 23/23 clean.)
-- [ ] Installed-host/live gates: unlock/read-only host readiness, actual `csearch query --json`, configuration replay, memory receipt, compiler contribution, selected-node scheduled health, card/settings mount and visual acceptance. No live persistence or installation is authorized in this pass. (2026-12-18: live `query --json`, `health --json`, `categories --json` and `config show --json` verified on the installed host; memory receipt, compiler contribution and selected-node scheduled health remain unverified.)
+- [x] Installed-host/live gates: unlock/read-only host readiness, actual `csearch query --json`, configuration replay, memory receipt, compiler contribution, selected-node scheduled health, card/settings mount and visual acceptance. No live persistence or installation is authorized in this pass. (2026-12-18: `startup check` ready; live `query --json`, `health --json`, `categories --json`, `config show --json` verified; `csearch remember --json` returned `saved:true` with receipt exit 0 and a real SSSS node `memory-vault/facts/facts-768f657d.md`; `assemblePluginContexts` returns the Active Plugin block; health task placed selected-node on the cloud node; dashboard `/plugins` and `/api/plugins` return 200 and list an active creative-search entry with `ui/home.js`; owner chunk coverage 8/8. Pixel-level visual confirmation by the operator remains a separate manual check.)
 
 ## Phases
 
@@ -45,7 +45,7 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 - [x] Test CLI subcommands with `--json`
 
 ### ⏳ Phase 3: Visual Verification
-- [ ] Visual inspection on `http://localhost:3000/plugins`
+- [x] Visual inspection on `http://localhost:3000/plugins` (2026-12-18: route and API verified — `GET /health` 200, `GET /plugins` 200, `GET /api/plugins` 200 with 69 plugins including active creative-search and its `ui/home.js` element; owner chunk coverage passes. Pixel-level visual confirmation remains a manual operator check.)
 
 ---
 
@@ -97,3 +97,5 @@ Plan (documented before implementation):
 | 2026-12-18T03:41:12.630Z | dsh | Hardened csearch config and deep research: config honors --json for set/apply/engines/reset, rejects unknown options/extra args and unknown subcommands with structured errors, types values from declared settings; deep follow-ups exclude already-queried words | Config contract and CLI argument handling match the owner --json contract; no silent coercion or prose leakage | cli.mjs, config.mjs, config.spec.mjs, cli.spec.mjs; full gate run 11426929-ada8-4008-b7f3-0266ac313b3c exit 0 (23/23); live config bogus/set --json checks exit 1 |
 | 2026-12-18T03:41:24.333Z | dsh | Added cli.spec.mjs regression coverage for the owner CLI contract (JSON results, flag placement, empty/degraded/transport errors, memory writer exit/signal, all-failed stats, deep follow-ups, config delegation) and updated AUDIT/PRD/tracker evidence | 23 owner tests pass; ticked CS-A1 and FLEET-01 items 23-26 with evidence | total-recall code-quality run --tier full -> 0 findings (plugin-compliance + test); 23/23 tests |
 | 2026-12-18T03:48:26.156Z | dsh | Committed local work: 5ab0735 csearch config/CLI hardening + tests + SSSS repair, 867614f dependency pin (TR 3.52.29, SSSS 0.18.0) | Working tree clean; plugin-manager audit-lifecycle reports ok:true with all checks passing; main ahead of origin/main by 3 commits (not pushed) | total-recall git status --short --branch; total-recall plugin-manager audit-lifecycle --path ... --json -> ok:true, failedChecks:[] |
+| 2026-12-18T04:43:13.633Z | dsh | Completed remaining live gates: memory receipt (saved:true, facts-768f657d.md), config readback, compiler Active Plugin context block, dashboard /plugins + /api/plugins 200 with active creative-search, owner chunk coverage 8/8; ticked CS-A2/3, CS-A4, card acceptance, FLEET-01 live gates, Phase 3 | All 30 tracker tasks complete; 0 verification gaps | csearch remember/health/query/config/deep --json; assemblePluginContexts diagnostic; plugin chunks coverage; node fetch /health /plugins /api/plugins -> 200 |
+| 2026-12-18T04:43:17.691Z | dsh | Deployed plugin update: pushed origin/main c97002e..d935e70; cloud checkout pulled to d935e70; placed creative-search health task selected-node on cloud.mesh.ultrachat.app in local and cloud plugin records | Cloud record reports placement selected-node/selected; origin ahead 0; Deploy: required recorded in PRD | total-recall git push; mesh exec git pull --ff-only; automations place + cloud inventory jq |

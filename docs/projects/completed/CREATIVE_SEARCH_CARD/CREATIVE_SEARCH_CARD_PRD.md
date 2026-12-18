@@ -70,6 +70,12 @@ Use the existing shared Auth endpoint when no explicit search instance is config
 
 Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
 
+## Live verification and deployment — 2026-12-18
+
+Live evidence on the installed host: `csearch health --json`, `csearch query --json`, `csearch categories --json`, `csearch config show --json` each return one parseable object with real results/engines and truthful exit codes; `csearch remember --json` returned `saved:true` with a receipt (exit 0) and created a real SSSS memory node (`memory-vault/facts/facts-768f657d.md`); `config set maxResults` → `config show` readback through the SSSS plugin record; `assemblePluginContexts` returns the `### Active Plugin: Creative Search` block from `generator.mjs`; `plugin chunks coverage --plugin creative-search` reports 8/8 operations, 23 bindings and 4 page blocks; the dashboard returns 200 for `/health`, `/plugins` and `/api/plugins`, which lists the active creative-search plugin with `ui/home.js`.
+
+Deploy: required — commits pushed to `origin/main` (d935e70) and pulled on the cloud checkout; the Creative Search health task is declared `selected-node` and placed on `cloud.mesh.ultrachat.app` (record `placement_state: selected`); the next 05:00Z slot records the fresh selected-node receipt. Store publish/share and mesh-wide release remain separate release actions.
+
 ## Infallibility hardening — 2026-12-18
 
 Every `csearch` operation, including all `config` subcommands, must honor the shared `--json` contract and reject malformed input before writing. Configuration values are typed by the declared setting schema (not by JavaScript coercion of the entered text), so a numeric-looking string setting remains a string and booleans accept only `true`/`false`. `config set <key>` echoes only the setting it wrote. Deep-research follow-up queries exclude words already present in the query so repeated terms do not skew results.

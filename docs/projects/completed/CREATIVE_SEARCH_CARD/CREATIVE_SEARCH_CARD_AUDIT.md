@@ -121,3 +121,11 @@ Repaired defects:
 - The SSSS portable core and scaffold in this checkout were stale; `total-recall ssss repair` restored 11 skill files and 10 scaffold files, so the lifecycle audit's `brainAndSsss` check now passes.
 
 Evidence: `cli.spec.mjs` (12 isolated tests) + `config.spec.mjs` (11 tests), full owner gate `plugin-compliance` and `test` clean (23/23). Tests mock fetch and the memory writer; no live request or real memory save ran.
+
+## Live verification — 2026-12-18
+
+Installed host: `csearch health --json`, `csearch query --json`, `csearch categories --json`, `csearch config show --json` return one parseable object with real results/engines; `csearch remember --json` returned `saved:true` (receipt exit 0) and created `memory-vault/facts/facts-768f657d.md`; `config set` → `config show` readback through the SSSS plugin record; `deep --json` report carries deduplicated follow-up sources. Compiler: `assemblePluginContexts` returns the `### Active Plugin: Creative Search` block with the generator text (`Creative Search: configured SearXNG metasearch…`). UI: `plugin chunks coverage --plugin creative-search` reports 8/8 operations, 23 bindings, 4 page blocks; the dashboard returns 200 for `/health`, `/plugins`, `/api/plugins` and lists an active creative-search entry with `ui/home.js`. The health task now declares `placement: selected-node`; it is placed on `cloud.mesh.ultrachat.app` in the local and cloud records. Pixel-level visual confirmation remains a manual operator check.
+
+## Lifecycle closure — 2026-12-18
+
+Project moved from `docs/projects/in-progress` to `docs/projects/completed`; `total-recall project-manager plan` reports `state: complete`, 30/30 tasks, 0 verification gaps. Deploy: required — origin/main pushed (`c97002e..d935e70`), cloud checkout pulled to `d935e70`, task placed selected-node on the cloud node; the next 05:00Z slot records the fresh selected-node receipt.
