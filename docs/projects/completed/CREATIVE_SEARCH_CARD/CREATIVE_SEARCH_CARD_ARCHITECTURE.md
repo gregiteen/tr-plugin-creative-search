@@ -75,4 +75,4 @@ The owner README links to authored documentation under `docs/`. The quick start 
 
 ## Scheduled health task — 2026-12-18
 
-The manifest declares the half-hour `health` task with `placement: selected-node`. The Automations owner (`total-recall automations place creative-search --node cloud.mesh.ultrachat.app --task health`) records the node in the plugin record; the record reports `placement_state: selected` on both the local and cloud nodes after the manifest was pushed and pulled. The task runs on the cloud daemon. Deploy: required — the fresh selected-node receipt is recorded at the next 05:00Z slot.
+The manifest declares the half-hour `health` task with the default `per-node` placement; the task runs on each node's daemon as shipped. Recorded success receipts: this node 2026-12-15T17:30Z and cloud 2026-12-10T00:00Z. An intermediate experiment that declared and placed the task as `selected-node` on the cloud node was reverted (`bb0ea20`); the manifest and both plugin records again report `placement_state: per-node`.

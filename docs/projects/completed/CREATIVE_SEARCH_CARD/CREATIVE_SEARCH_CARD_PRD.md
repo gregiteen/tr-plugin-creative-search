@@ -74,7 +74,7 @@ Link the owner explanation to a repeatable first workflow and a useful next work
 
 Live evidence on the installed host: `csearch health --json`, `csearch query --json`, `csearch categories --json`, `csearch config show --json` each return one parseable object with real results/engines and truthful exit codes; `csearch remember --json` returned `saved:true` with a receipt (exit 0) and created a real SSSS memory node (`memory-vault/facts/facts-768f657d.md`); `config set maxResults` → `config show` readback through the SSSS plugin record; `assemblePluginContexts` returns the `### Active Plugin: Creative Search` block from `generator.mjs`; `plugin chunks coverage --plugin creative-search` reports 8/8 operations, 23 bindings and 4 page blocks; the dashboard returns 200 for `/health`, `/plugins` and `/api/plugins`, which lists the active creative-search plugin with `ui/home.js`.
 
-Deploy: required — commits pushed to `origin/main` (d935e70) and pulled on the cloud checkout; the Creative Search health task is declared `selected-node` and placed on `cloud.mesh.ultrachat.app` (record `placement_state: selected`); the next 05:00Z slot records the fresh selected-node receipt. Store publish/share and mesh-wide release remain separate release actions.
+Deploy: required — source commits pushed to `origin/main` and pulled on the cloud checkout; the shipped half-hour `health` task remains per-node with recorded success receipts (this node 2026-12-15T17:30Z, cloud 2026-12-10T00:00Z). Store publish/share and mesh-wide release remain separate release actions.
 
 ## Infallibility hardening — 2026-12-18
 
