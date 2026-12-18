@@ -10,7 +10,7 @@
 
 ## Capability and CLI gate
 
-- [ ] **CS-A1:** Publish working structured query/category/health results and side-effect-free help; assert JSON parses and an empty result differs from a failed request.
+- [x] **CS-A1:** Publish working structured query/category/health results and side-effect-free help; assert JSON parses and an empty result differs from a failed request. (2026-12-18: live `health`/`query`/`categories --json` parse as one object; `cli.spec.mjs` covers empty-vs-failed and flag handling.)
 - [ ] **CS-A2/3:** Propagate memory writer and all-failed stats errors; verify configuration readback and scheduled health in a clean host installation.
 - [ ] **CS-A4 / PIC-012–014/022:** Include follow-ups in the final cited report, prove config replay and installed compiler consumption, and mount the functional card/settings against the same owner operations.
 - [ ] Accept the existing card only after it uses owner result items and displays partial/unavailable state truthfully.
@@ -20,11 +20,11 @@ The earlier checked JSON item is superseded by the reproduction in the audit.
 ### FLEET-01 backend implementation
 
 - [x] Read all five owner plans, verify the current Search API/JSON implementation and pass the isolated **5/5** owner baseline on the Mac mini.
-- [ ] Implement one native JSON object with real results and option parsing across the owner CLI.
-- [ ] Repair empty/degraded/unavailable, aggregate failure and memory child-exit semantics.
-- [ ] Return the deduplicated deep report including follow-up sources.
-- [ ] Add isolated regression coverage with no real memory saves; verify the complete owner suite and source/manifest consistency.
-- [ ] Installed-host/live gates: unlock/read-only host readiness, actual `csearch query --json`, configuration replay, memory receipt, compiler contribution, selected-node scheduled health, card/settings mount and visual acceptance. No live persistence or installation is authorized in this pass.
+- [x] Implement one native JSON object with real results and option parsing across the owner CLI.
+- [x] Repair empty/degraded/unavailable, aggregate failure and memory child-exit semantics.
+- [x] Return the deduplicated deep report including follow-up sources.
+- [x] Add isolated regression coverage with no real memory saves; verify the complete owner suite and source/manifest consistency. (2026-12-18: added `cli.spec.mjs`, 12 tests; `config.spec.mjs` 11 tests; full gate 23/23 clean.)
+- [ ] Installed-host/live gates: unlock/read-only host readiness, actual `csearch query --json`, configuration replay, memory receipt, compiler contribution, selected-node scheduled health, card/settings mount and visual acceptance. No live persistence or installation is authorized in this pass. (2026-12-18: live `query --json`, `health --json`, `categories --json` and `config show --json` verified on the installed host; memory receipt, compiler contribution and selected-node scheduled health remain unverified.)
 
 ## Phases
 
@@ -61,6 +61,15 @@ Goal: document the local workflow and capture evidence for the supported path.
 - [x] DOCS-QS-01. Add an owner guide with command syntax, safe first run, expected result, and effect boundaries. [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
 - [x] Capture actual CLI or owner-fixture output and link it from the guide. [captured output](../../../evidence/quickstart-cli.png).
 
+### CS-INFALLIBLE — Config/report hardening (2026-12-18)
+
+Plan (documented before implementation):
+- [x] Config subcommand honors the same `--json` contract as every other csearch operation (set/apply/engines/reset emit one structured object, not prose).
+- [x] Config rejects unknown options and extra positional arguments; wrong-command usage text corrected to `total-recall csearch config`.
+- [x] Config value typing is driven by the declared setting type, so numeric-looking string settings (e.g. defaultLang) are not silently coerced to numbers.
+- [x] Deep follow-up queries do not repeat already-queried words (`test query query`).
+- [x] Regression coverage for all of the above; package full gate re-run.
+
 ### Verification log
 
 - 2026-11-21 — `node node_modules/vitest/vitest.mjs run config.spec.mjs`. Seven tests passed using an injected fetch adapter (exit 0).
@@ -83,5 +92,7 @@ Goal: document the local workflow and capture evidence for the supported path.
 | 2026-11-08T23:22Z | Codex | CS-AUTH verified | Authenticated settings reported Auth source and kept the endpoint private. Health reached the instance in 1,044 ms with five results and two upstream failures. Query returned 15 results from six engines with four upstream failures. Both reported degraded. Seven owner tests passed. Four page blocks cover 8/8 operations and 23 bindings. | Authenticated config, health and query, owner Vitest, installed catalog |
 | 2026-11-21T07:54:30Z | Codex | DOCS-QS-01 owner README, guide, local command, and linked capture | Seven tests passed using an injected fetch adapter (exit 0). | [Quick start and screenshot](../../../QUICKSTART.md#local-verification) · [captured output](../../../evidence/quickstart-cli.png) |
 | 2026-12-01T08:15Z | Codex | Preserved the isolated test, declared plugin skill, and quick-start evidence in the fleet sweep | Full owner gates passed. The package dry run includes the skill, guide and capture | `total-recall code-quality run --tier full --json` and npm dry run |
-
-- 2026-12-01T20:59:34Z — Codex verified the owner dependency update to SSSS 0.14.8. The configured gate commands passed on the Mac mini. Project scaffold repair separately reported a current 0.14.8 receipt.
+| 2026-12-01T20:59:34Z | Codex | Verified the owner dependency update to SSSS 0.14.8; configured gate commands passed on the Mac mini | Scaffold repair separately reported a current 0.14.8 receipt | Configured gate commands on the Mac mini |
+| 2026-12-18T03:41:04.359Z | dsh | Repaired stale SSSS portable core and scaffold in the plugin checkout | Lifecycle audit brainAndSsss now passes (11 skill + 10 scaffold files restored) | total-recall ssss repair --json; total-recall plugin-manager audit-lifecycle --path ... (brainAndSsss ok) |
+| 2026-12-18T03:41:12.630Z | dsh | Hardened csearch config and deep research: config honors --json for set/apply/engines/reset, rejects unknown options/extra args and unknown subcommands with structured errors, types values from declared settings; deep follow-ups exclude already-queried words | Config contract and CLI argument handling match the owner --json contract; no silent coercion or prose leakage | cli.mjs, config.mjs, config.spec.mjs, cli.spec.mjs; full gate run 11426929-ada8-4008-b7f3-0266ac313b3c exit 0 (23/23); live config bogus/set --json checks exit 1 |
+| 2026-12-18T03:41:24.333Z | dsh | Added cli.spec.mjs regression coverage for the owner CLI contract (JSON results, flag placement, empty/degraded/transport errors, memory writer exit/signal, all-failed stats, deep follow-ups, config delegation) and updated AUDIT/PRD/tracker evidence | 23 owner tests pass; ticked CS-A1 and FLEET-01 items 23-26 with evidence | total-recall code-quality run --tier full -> 0 findings (plugin-compliance + test); 23/23 tests |

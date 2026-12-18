@@ -107,3 +107,17 @@ The owner README is the explanation entry point. Its generated or previously mod
 The owner test injects fetch and fake search responses. No live query or provider readiness was checked.
 
 Disposition: preserve the observed boundary and publish it alongside the runnable quick start. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification) and [captured output](../../../evidence/quickstart-cli.png).
+
+## Infallibility hardening — 2026-12-18
+
+Reviewed the installed owner CLI, configuration module and manifest against the plugin's own `--json` contract and the open CS-A1/A2/A4 findings. Confirmed live on the installed host: `health`, `query`, `categories` and `config show` each emit one parseable JSON object with real results/engines and truthful exit codes; a clean empty result is distinct from an empty-plus-engine-failure error.
+
+Repaired defects:
+
+- `csearch config set|apply|reset|engines` ignored `--json` and printed prose; they now emit one structured object and `config set` reports `{ ok, key, value }` without echoing unrelated settings.
+- `config` accepted unknown options and extra positional arguments silently; it now rejects them before any write, reports unknown config subcommands with a structured error and exit 1, and the usage text names `total-recall csearch config` (was `csearch-config`).
+- `config set` value typing now comes from the declared setting type, so numeric-looking string settings (for example a numeric `defaultLang`) are no longer coerced to numbers; booleans accept only `true`/`false`.
+- Deep follow-up queries no longer repeat words already in the query (`test query query`); already-queried words are excluded from keyword steering.
+- The SSSS portable core and scaffold in this checkout were stale; `total-recall ssss repair` restored 11 skill files and 10 scaffold files, so the lifecycle audit's `brainAndSsss` check now passes.
+
+Evidence: `cli.spec.mjs` (12 isolated tests) + `config.spec.mjs` (11 tests), full owner gate `plugin-compliance` and `test` clean (23/23). Tests mock fetch and the memory writer; no live request or real memory save ran.

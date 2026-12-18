@@ -68,3 +68,7 @@ Keep the existing explicit settings and environment precedence. Resolve an absen
 ## DOCS-QS-01 — Workflow evidence boundary
 
 The owner README links to authored documentation under `docs/`. The quick start describes local execution separately from configured runtime behavior. The owner test injects fetch and fake search responses. No live query or provider readiness was checked. The capture is stored once and linked from the [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## Configuration contract — 2026-12-18
+
+`config.mjs` owns subcommand dispatch for `total-recall csearch config`. It receives the CLI argv with the subcommand at index 3 (or after the `config` token) and its arguments after it. Each subcommand rejects unknown options and unexpected positional arguments before any write; `set` types the value from the declared `DEFAULTS` entry (`coerceSetting`), then validates and persists through the SSSS plugin record. Success and failure both return a single structured object under `--json`, and unknown subcommands exit 1. The deep-research path derives follow-up keywords while excluding words already in the query. Tests: `cli.spec.mjs` and `config.spec.mjs` (mock fetch, configuration and the memory writer).

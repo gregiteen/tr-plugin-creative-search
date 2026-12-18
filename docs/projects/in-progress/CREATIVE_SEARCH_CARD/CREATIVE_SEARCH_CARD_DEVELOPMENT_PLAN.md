@@ -60,3 +60,12 @@
 1. Read the manifest, command help, and owner implementation.
 2. Run the selected local CLI or isolated fixture and record its output and exit status.
 3. Link the quick start and one shared capture, then verify all added relative links and whitespace. The [Quick start and screenshot](../../../QUICKSTART.md#local-verification) carries the outcome.
+
+## Infallibility hardening — 2026-12-18
+
+1. Make `config set|apply|engines|reset` honor `--json`, reject unknown options and extra positional arguments, and report unknown subcommands with a structured error and exit 1.
+2. Type `config set` values from the declared settings; keep string settings strings and validate booleans.
+3. Exclude already-queried words from deep-research follow-up keywords.
+4. Add `cli.spec.mjs` (isolated, mocked fetch and memory writer) and extend `config.spec.mjs`; run the full owner gate.
+
+Outcome: implemented and verified; `total-recall code-quality run --tier full` 0 findings, 23/23 tests. Remaining live gates (memory receipt, compiler contribution, selected-node scheduled health, card/settings mount and visual acceptance) stay open in the tracker.

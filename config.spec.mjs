@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { validateConfig, configuredEngines, resolveSearchSettings } from './config.mjs';
-import { searchSearXNG } from './cli.mjs';
+import { validateConfig, configuredEngines, resolveSearchSettings, coerceSetting, run as runConfig } from './config.mjs';
+import { searchSearXNG, extractKeywords } from './cli.mjs';
 import { generateContext } from './generator.mjs';
 
 const temporary = [];
@@ -111,5 +111,52 @@ describe('portable SearXNG settings', () => {
     const available = await configuredEngines({ ...validateConfig({ searxngUrl: 'https://search.example.test' }) }, async () => ({ ok: true, json: async () => doc }));
     expect(available.engines.map(row => row.name)).toContain('media.ccc.de');
     expect(available.engines).toHaveLength(4);
+  });
+  it('types config values from declared settings instead of coercing numeric-looking strings', () => {
+    expect(coerceSetting('defaultLang', '123')).toBe('123');
+    expect(coerceSetting('maxResults', '5')).toBe(5);
+    expect(coerceSetting('autoSave', 'true')).toBe(true);
+    expect(coerceSetting('includeSnippets', 'false')).toBe(false);
+    expect(() => coerceSetting('autoSave', 'yes')).toThrow(/true or false/);
+    expect(coerceSetting('categories', 'general, news ')).toEqual(['general', 'news']);
+    expect(coerceSetting('engines', '')).toEqual([]);
+  });
+  it('rejects unknown config options and subcommands with a truthful structured error', async () => {
+    const logs = [];
+    const errors = [];
+    const log = vi.spyOn(console, 'log').mockImplementation(text => logs.push(String(text)));
+    const error = vi.spyOn(console, 'error').mockImplementation(text => errors.push(String(text)));
+    try {
+      await expect(runConfig(['node', 'total-recall', 'csearch', 'config', 'bogus', '--json'])).resolves.toMatchObject({ exitCode: 1 });
+      expect(process.exitCode).toBe(1);
+      const parsed = JSON.parse(logs.at(-1));
+      expect(parsed).toMatchObject({ ok: false, status: 'error' });
+      expect(parsed.error).toContain('Unknown config subcommand: bogus');
+      logs.length = 0;
+      process.exitCode = 0;
+      // A flag-only config invocation defaults to `show`, never an unknown-subcommand error.
+      await runConfig(['node', 'total-recall', 'csearch', 'config', '--json']).catch(() => {});
+      for (const line of logs) expect(line).not.toContain('Unknown config subcommand');
+      logs.length = 0;
+      await expect(runConfig(['node', 'total-recall', 'csearch', 'config', 'show', 'extra'])).rejects.toThrow(/does not accept arguments/);
+      await expect(runConfig(['node', 'total-recall', 'csearch', 'config', 'set', 'maxResults', '5', '--bogus'])).rejects.toThrow(/Unknown option/);
+      logs.length = 0; errors.length = 0;
+      const missing = await runConfig(['node', 'total-recall', 'csearch', 'config', 'set', 'maxResults', '--json']);
+      expect(missing).toMatchObject({ exitCode: 1 });
+      expect(JSON.parse(logs.at(-1))).toMatchObject({ ok: false, status: 'error' });
+      expect(process.exitCode).toBe(1);
+    } finally {
+      log.mockRestore();
+      error.mockRestore();
+    }
+  });
+  it('does not repeat already-queried words in deep follow-up searches', () => {
+    const keywords = extractKeywords(['x'.repeat(4) + ' machine learning machine learning', 'deep learning'], 5, ['learning']);
+    expect(keywords).not.toContain('learning');
+  });
+  it('rejects extra positional arguments on config show', async () => {
+    await expect(runConfig(['node', 'total-recall', 'csearch', 'config', 'show', 'extra', '--json'])).rejects.toThrow(/does not accept arguments/);
+    await expect(runConfig(['node', 'total-recall', 'csearch', 'config', 'engines', 'extra', '--json'])).rejects.toThrow(/does not accept arguments/);
+    await expect(runConfig(['node', 'total-recall', 'csearch', 'config', 'reset', 'extra'])).rejects.toThrow(/does not accept arguments/);
   });
 });

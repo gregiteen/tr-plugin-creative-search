@@ -145,11 +145,12 @@ function aggregate(probes) {
   };
 }
 
-function extractKeywords(texts, maxWords = 6) {
+export function extractKeywords(texts, maxWords = 6, exclude = []) {
+  const skip = new Set(exclude.map(word => word.toLowerCase()));
   const freq = new Map();
   for (const text of texts) {
     for (const word of text.toLowerCase().replace(/[^a-z0-9\s-]/g, '').split(/\s+/)
-      .filter(word => word.length > 3 && !STOP_WORDS.has(word) && !/^\d+$/.test(word))) {
+      .filter(word => word.length > 3 && !STOP_WORDS.has(word) && !/^\d+$/.test(word) && !skip.has(word))) {
       freq.set(word, (freq.get(word) || 0) + 1);
     }
   }
@@ -293,7 +294,11 @@ export async function run(argv) {
           seen.add(key); return true;
         });
         const initial = unique(probes.flatMap(result => result.results || [])).slice(0, 10);
-        const keywords = extractKeywords(initial.flatMap(result => [result.title, result.content].filter(text => typeof text === 'string')), 5);
+        const keywords = extractKeywords(
+          initial.flatMap(result => [result.title, result.content].filter(text => typeof text === 'string')),
+          5,
+          query.split(/\s+/).filter(Boolean),
+        );
         const followUps = [];
         for (const keyword of keywords.slice(0, 3)) {
           const next = await probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg, selection });

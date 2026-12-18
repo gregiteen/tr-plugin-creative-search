@@ -69,3 +69,7 @@ Use the existing shared Auth endpoint when no explicit search instance is config
 ## DOCS-QS-01 — Quick-start acceptance
 
 Link the owner explanation to a repeatable first workflow and a useful next workflow. Describe prerequisites, output, and the boundary between local reads, writes, and provider use. The evidence must say which behavior was actually exercised. See [Quick start and screenshot](../../../QUICKSTART.md#local-verification).
+
+## Infallibility hardening — 2026-12-18
+
+Every `csearch` operation, including all `config` subcommands, must honor the shared `--json` contract and reject malformed input before writing. Configuration values are typed by the declared setting schema (not by JavaScript coercion of the entered text), so a numeric-looking string setting remains a string and booleans accept only `true`/`false`. `config set <key>` echoes only the setting it wrote. Deep-research follow-up queries exclude words already present in the query so repeated terms do not skew results.

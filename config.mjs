@@ -113,11 +113,44 @@ export async function configuredEngines(config, fetchImpl = fetch) {
   return { engines: data.engines.map(engine => ({ name: engine.name, categories: Array.isArray(engine.categories) ? engine.categories : [], enabled: engine.enabled === true })), categories: Array.isArray(data.categories) ? data.categories : [] };
 }
 
+const CONFIG_USAGE = `Usage: total-recall csearch config show|set <key> <value>|apply <JSON>|engines|reset
+
+Valid keys:
+${Object.entries(CATEGORY_DESCRIPTIONS).map(([k, desc]) => `  ${k} — ${desc}`).join('\n')}`;
+
+/** Setting types come from the declared defaults, never from JS coercion of the value. */
+export function coerceSetting(key, value) {
+  const type = Array.isArray(DEFAULTS[key]) ? 'array'
+    : typeof DEFAULTS[key] === 'boolean' ? 'boolean'
+    : typeof DEFAULTS[key] === 'number' ? 'number'
+    : 'string';
+  if (type === 'array') return value ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
+  if (type === 'boolean') {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    throw new Error(`${key} must be true or false`);
+  }
+  if (type === 'number') return Number(value);
+  return value;
+}
+
 export async function run(argv) {
-  const sub = argv[3] || 'show';
+  // cli.mjs passes [node, entry, namespace, subcommand, ...args]; the subcommand
+  // sits at index 3 with its arguments after it.
+  const subArgv = argv[3] === 'config' ? argv.slice(4) : argv.slice(3);
+  const sub = subArgv[0] && !subArgv[0].startsWith('-') ? subArgv[0] : 'show';
+  const rest = subArgv[0] === sub ? subArgv.slice(1) : subArgv;
   const json = argv.includes('--json');
+  const optionArgs = rest.filter(arg => arg === '--json' || arg.startsWith('-'));
+  const positional = rest.filter(arg => arg !== '--json' && !arg.startsWith('-'));
+  const rejectOptions = allowed => {
+    const unknown = optionArgs.filter(arg => !allowed.includes(arg));
+    if (unknown.length) throw new Error(`Unknown option: ${unknown[0]}. Use total-recall csearch config show|set|apply|engines|reset.`);
+  };
   switch (sub) {
     case 'show': {
+      rejectOptions(['--json']);
+      if (positional.length) throw new Error(`config show does not accept arguments: ${positional.join(' ')}`);
       const { config, endpointSource } = await readSettings();
       const c = {
         ...config,
@@ -137,58 +170,59 @@ export async function run(argv) {
       return { data: c };
     }
     case 'set': {
-      const key = argv[4], value = argv[5];
-      if (!key || value === undefined) {
-        console.error('Usage: total-recall csearch-config set <key> <value>');
-        console.log('\nValid keys:');
-        for (const [k, desc] of Object.entries(CATEGORY_DESCRIPTIONS)) {
-          console.log(`  ${k} — ${desc}`);
-        }
+      rejectOptions(['--json']);
+      const [key, value, ...extra] = positional;
+      if (!key || value === undefined || extra.length) {
+        const message = `Usage: total-recall csearch config set <key> <value> [--json]`;
+        if (json) console.log(JSON.stringify({ ok: false, status: 'error', error: message, keys: Object.keys(CATEGORY_DESCRIPTIONS) }));
+        else { console.error(message); console.log(`\nValid keys:\n${Object.entries(CATEGORY_DESCRIPTIONS).map(([k, d]) => `  ${k} — ${d}`).join('\n')}`); }
         process.exitCode = 1;
-        return;
+        return { data: { ok: false, status: 'error', error: message }, exitCode: 1 };
       }
       if (!Object.hasOwn(DEFAULTS, key)) throw new Error(`Unsupported setting: ${key}`);
       const { plugin, store } = await hostApi();
       const c = validateConfig(store.readPluginRecord(plugin)?.search_config || {});
-      // Parse numbers, booleans, and arrays
-      if (key === 'categories' || key === 'engines') {
-        c[key] = value ? value.split(',').map(s => s.trim()) : [];
-      } else if (key === 'deepResearchSteps' || key === 'maxResults' || key === 'timeoutMs') {
-        c[key] = Number(value);
-      } else if (value === 'true') {
-        c[key] = true;
-      } else if (value === 'false') {
-        c[key] = false;
-      } else if (!isNaN(value)) {
-        c[key] = +value;
-      } else {
-        c[key] = value;
-      }
-      await saveConfig(c);
-      console.log(` Set ${key} = ${JSON.stringify(c[key])}`);
-      return { data: { [key]: c[key] } };
+      c[key] = coerceSetting(key, value);
+      const updated = await saveConfig(c);
+      const data = { ok: true, status: 'ok', key, value: updated[key] };
+      if (json) console.log(JSON.stringify(data));
+      else console.log(` Set ${key} = ${JSON.stringify(updated[key])}`);
+      return { data };
     }
     case 'apply': {
-      const patch = JSON.parse(argv[4]);
+      rejectOptions(['--json']);
+      if (positional.length !== 1) throw new Error('config apply takes exactly one JSON object argument');
+      const patch = JSON.parse(positional[0]);
       const { plugin, store } = await hostApi();
       const current = store.readPluginRecord(plugin)?.search_config || {};
       const updated = await saveConfig({ ...current, ...patch });
+      // saveConfig normalizes stored settings only; it never persists the Auth-resolved endpoint.
       console.log(JSON.stringify(updated)); return { data: updated };
     }
     case 'engines': {
+      rejectOptions(['--json']);
+      if (positional.length) throw new Error('config engines does not accept arguments');
       const data = await configuredEngines(await loadConfig());
       console.log(JSON.stringify(data)); return { data };
     }
-    case 'reset':
+    case 'reset': {
+      rejectOptions(['--json']);
+      if (positional.length) throw new Error('config reset does not accept arguments');
       await saveConfig({ ...DEFAULTS });
-      console.log(json ? JSON.stringify(DEFAULTS) : ' Config reset to defaults');
+      if (json) console.log(JSON.stringify(DEFAULTS)); else console.log(' Config reset to defaults');
       return { data: { ...DEFAULTS } };
-    default:
-      console.log('Usage: total-recall csearch-config show|set <key> <value>|reset');
-      console.log('\nValid keys:');
-      for (const [k, desc] of Object.entries(CATEGORY_DESCRIPTIONS)) {
-        console.log(`  ${k} — ${desc}`);
-      }
-      return { data: { keys: Object.keys(CATEGORY_DESCRIPTIONS) } };
+    }
+    case 'help':
+    case '--help':
+    case '-h':
+      console.log(CONFIG_USAGE);
+      return { data: { ok: true, usage: CONFIG_USAGE } };
+    default: {
+      const message = `Unknown config subcommand: ${sub}. ${CONFIG_USAGE}`;
+      if (json) console.log(JSON.stringify({ ok: false, status: 'error', error: message }));
+      else { console.error(`Unknown config subcommand: ${sub}`); console.log(CONFIG_USAGE); }
+      process.exitCode = 1;
+      return { data: { ok: false, status: 'error', error: message }, exitCode: 1 };
+    }
   }
 }
