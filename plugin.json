@@ -87,8 +87,7 @@
     {
       "intent": "Creative Search health check",
       "schedule": "*/30 * * * *",
-      "command": "health",
-      "placement": "selected-node"
+      "command": "health"
     }
   ],
   "ui": {
