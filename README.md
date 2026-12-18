@@ -23,7 +23,20 @@ npx total-recall csearch remember "topic"
 npx total-recall csearch health
 npx total-recall csearch engines
 npx total-recall csearch stats
+# universal free-source search
+npx total-recall csearch sources                    # list free sources
+npx total-recall csearch source arxiv "transformers"
+npx total-recall csearch search "topic" --sources arxiv,hackernews,github,wikipedia
+# instance extras and page reading
+npx total-recall csearch answers "what is a transformer"
+npx total-recall csearch suggest "transform"
+npx total-recall csearch fetch https://example.com/article
+npx total-recall csearch news "topic"; npx total-recall csearch images "topic"; npx total-recall csearch videos "topic"
 ```
+
+## Universal free sources
+
+`csearch sources` lists every source the plugin can reach (20 sources, 12 categories). Free no-key API adapters: arXiv, OpenAlex, Semantic Scholar (`SEMANTIC_SCHOLAR_API_KEY` optional; 429 reported honestly), Hacker News, GitHub, Wikipedia, PubMed, Open Library, Crossref, Stack Exchange, Europe PMC, npm, PyPI. Sources without a free JSON API run through the configured SearXNG instance's engine bangs (Google Scholar `!gos`, PyPI `!pypi`, npm `!npm`, crates.io `!crates`, Docker Hub `!dh`, Goodreads `!good`, Reddit `!reddit`) — the instance already carries 261 engines across 33 categories. `csearch search` fans out across chosen sources, keeps each source's outcome, merges duplicate URLs with their source list, and reports honest degraded/error states. No paid API is required; paid providers are optional overlays whose keys live in Auth.
 
 `csearch config show|set <key> <value>|apply <JSON>|reset` manages native settings. The settings scene loads and saves through the host CLI and reports failed commands. `config engines` reads the configured instance's real engine list; selected engines are validated before query execution. There are no browser-storage writes or legacy settings imports. Installed-host UI mount and live-instance proof remain required.
 

@@ -69,3 +69,43 @@
 4. Add `cli.spec.mjs` (isolated, mocked fetch and memory writer) and extend `config.spec.mjs`; run the full owner gate.
 
 Outcome: implemented and verified; `total-recall code-quality run --tier full` 0 findings, 23/23 tests. Live gates completed 2026-12-18: memory receipt (`remember --json` saved:true, node `facts-768f657d.md`), config readback, compiler `Active Plugin: Creative Search` block, dashboard `/plugins` and `/api/plugins` 200 with active creative-search entry, owner chunk coverage 8/8. The shipped per-node half-hour `health` task is unchanged (recorded success receipts this node 2026-12-15T17:30Z, cloud 2026-12-10T00:00Z); an intermediate selected-node experiment was reverted (`bb0ea20`). Deploy: required — origin pushed and cloud checkout pulled to match. Project moved to `docs/projects/completed/CREATIVE_SEARCH_CARD`; `project-manager plan` reports state complete, 30/30 tasks, 0 gaps. Pixel-level visual confirmation remains a manual operator check.
+
+## Phase 5 — New search capabilities (2026-12-18)
+
+### Plan analysis
+
+The completed plan covered only the CLI's existing eight operations (`query`, `categories`, `deep`, `remember`, `stats`, `health`, `engines`, `config`). Reading the live SearXNG JSON response (`/search?format=json`) shows the instance already returns four fields the CLI drops: `suggestions`, `answers`, `corrections`, `infoboxes`. The instance also serves `/autocompleter?q=...` (returns a JSON array; empty when no autocomplete engines are configured). There is no related-search JSON endpoint, so `related` is not added (no fake capability).
+
+New, instance-grounded capabilities:
+
+1. **`answers <query>`** — return SearXNG's instant `answers`, `corrections`, `suggestions` and `infoboxes` for a query (honest `empty` when none), alongside the normal result envelope.
+2. **`suggest <prefix>`** — query the instance `/autocompleter` and return the suggestion list; `empty` and degraded states reported truthfully; instance unreachable is an error.
+3. **`fetch <url>`** — read a result page (http/https only, no URL credentials, bounded size/timeout, no script execution) and return title, readable text excerpt and links; explicit errors for non-HTML, blocked, or unreachable pages. SSRF-safe: refuse private/loopback/link-local targets unless `--allow-private` is given? Decision: refuse private ranges by default (SSRF guard) with an explicit `--allow-local` flag for the operator's own loopback SearXNG; documented in PRD.
+4. **`news`, `images`, `videos`** — category presets on the same validated search path (`categories=news|images|videos`, `--json`).
+
+Shared helper: a single `searchSearXNG` variant returns the extra fields without changing existing commands' output contract (existing commands keep their keys; new `answers` exposes them).
+
+### Tasks
+
+- [x] **CS-N1:** `answers` command — return SearXNG `answers`/`corrections`/`suggestions`/`infoboxes` with the result envelope and truthful empty/error states.
+- [x] **CS-N2:** `suggest` command — call the instance autocompleter; truthful empty/error; `--json`.
+- [x] **CS-N3:** `fetch` command — SSRF-safe page reader (http/https, no credentials, bounded size/timeout, extract readable text).
+- [x] **CS-N4:** `news`, `images`, `videos` category presets.
+- [x] **CS-N5:** Manifest/help/skill/docs updates for the new commands; Specs: `cli.spec.mjs` coverage for every new command; full owner gate green.
+- [ ] **CS-N6:** Live verification on the installed host (`answers`, `suggest`, `fetch`, `news`) with exit codes and JSON parse; Project Manager verify; push + cloud sync; lifecycle audit.
+
+Outcome target: full gate green, live commands exercised, docs match shipped behavior, project re-closed to completed with verification evidence.
+
+## Phase 5B — Universal free-source layer (2026-12-18)
+
+### Frontier research (web, before implementation)
+
+- [Open Deep Research (LangChain)](https://github.com/langchain-ai/open_deep_research): configurable search API layer across providers/MCP; separates summarization, research and compression; plan-and-execute and multi-agent variants. Lesson: keep the source layer pluggable and separate from synthesis.
+- [Deep Research survey (Hugging Face, 2025-09-16)](https://huggingface.co/blog/exploding-gradients/deepresearch-survey): static vs dynamic workflows; source sorting/relevance; citation traceability; evidence selection under cross-source conflict.
+- [agent-search](https://github.com/brcrusoe72/agent-search) and other SearXNG MCP servers (mcp-searxng, websearch-mcp, searxng-mcp): self-hosted, zero-API-key alternatives to paid Tavily/Exa/Serper; multi-engine, keyless, with fallback and page fetch. Lesson: SearXNG bangs + free APIs are the free baseline; paid providers are optional overlays with keys in Auth.
+- [Tavily](https://www.tavily.com/)/Exa/Brave/Serper/Jina appear in many agent stacks as keyed providers with free tiers — the plugin keeps them optional and reports absent credentials as unavailable rather than failing.
+
+### Tasks
+
+- [x] **CS-N7:** `sources.mjs` registry of free no-key API adapters (arXiv, OpenAlex, Semantic Scholar, Hacker News, GitHub, Wikipedia, PubMed, Open Library, Crossref, Stack Exchange, Europe PMC, npm, PyPI) + SearXNG-bang fallbacks; normalized results, per-source outcomes, duplicate-URL merge; `sources`/`source`/`search` commands wired into CLI, manifest, SKILL.md.
+- [ ] **CS-N8:** Finish: live `source` runs for the remaining adapters, README update, Project Manager verify, commit + push + cloud sync, project re-closed to completed.

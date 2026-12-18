@@ -76,6 +76,60 @@
         "description": "Engine health stats",
         "effect": "read",
         "timeoutMs": 600000
+      },
+      {
+        "name": "answers",
+        "description": "Instant answers, corrections and suggestions",
+        "effect": "read",
+        "timeoutMs": 125000
+      },
+      {
+        "name": "suggest",
+        "description": "Instance autocomplete suggestions",
+        "effect": "read",
+        "timeoutMs": 30000
+      },
+      {
+        "name": "fetch",
+        "description": "Read a result page and extract its text",
+        "effect": "read",
+        "timeoutMs": 30000
+      },
+      {
+        "name": "news",
+        "description": "Search the news category",
+        "effect": "read",
+        "timeoutMs": 125000
+      },
+      {
+        "name": "images",
+        "description": "Search the images category",
+        "effect": "read",
+        "timeoutMs": 125000
+      },
+      {
+        "name": "videos",
+        "description": "Search the videos category",
+        "effect": "read",
+        "timeoutMs": 125000
+      },
+      {
+        "name": "sources",
+        "description": "List free search sources and their categories",
+        "effect": "read",
+        "timeoutMs": 30000
+      },
+      {
+        "name": "source",
+        "description": "Search one named free source",
+        "effect": "read",
+        "timeoutMs": 125000
+      },
+      {
+        "name": "search",
+        "description": "Fan out across free sources and merge results",
+        "effect": "read",
+        "timeoutMs": 180000
       }
     ]
   },

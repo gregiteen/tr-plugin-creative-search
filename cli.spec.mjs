@@ -9,6 +9,7 @@ vi.mock('./config.mjs', () => ({
   run: vi.fn(),
 }));
 vi.mock('node:child_process', () => ({ spawnSync: vi.fn() }));
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]) }));
 
 import { spawnSync } from 'node:child_process';
 import { loadConfig, configuredEngines, run as configure } from './config.mjs';
@@ -195,5 +196,98 @@ describe('csearch owner CLI contract', () => {
     expect(JSON.parse(stdout)).toMatchObject({ ok: false, status: 'error' });
     expect(JSON.parse(stdout).error).toContain('Unknown subcommand: bogus');
     expect(result.exitCode).toBe(1);
+  });
+
+  it('answers returns the documented SearXNG extras with the result envelope', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({
+      results: [{ title: 'One', url: 'https://one.example', engine: 'source' }],
+      answers: ['4'],
+      corrections: ['did you mean'],
+      suggestions: ['suggestion'],
+      infoboxes: [{ infobox: 'Title', content: 'body' }],
+      unresponsive_engines: [],
+    })));
+    const { stdout, result } = await capture(['answers', '2+2', '--json']);
+    const data = JSON.parse(stdout);
+    expect(data).toMatchObject({ ok: true, query: '2+2', answers: ['4'], corrections: ['did you mean'], suggestions: ['suggestion'] });
+    expect(data.infoboxes).toEqual([{ infobox: 'Title', content: 'body' }]);
+    expect(result.exitCode).toBe(0);
+  });
+
+  it('suggest reads the autocompleter in both documented shapes and reports empty honestly', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(jsonResponse(['node ', ['node js', 'node.js']]))
+      .mockResolvedValueOnce(jsonResponse(['node js']))
+      .mockResolvedValueOnce(jsonResponse(['node ', []])));
+    const first = await capture(['suggest', 'node', '--json']);
+    expect(JSON.parse(first.stdout)).toMatchObject({ ok: true, status: 'ok', suggestions: ['node js', 'node.js'], count: 2 });
+    const second = await capture(['suggest', 'node', '--json']);
+    expect(JSON.parse(second.stdout)).toMatchObject({ ok: true, status: 'ok', suggestions: ['node js'] });
+    const third = await capture(['suggest', 'node', '--json']);
+    expect(JSON.parse(third.stdout)).toMatchObject({ ok: true, status: 'empty', suggestions: [], count: 0 });
+    expect(third.result.exitCode).toBe(0);
+  });
+
+  it('suggest reports an unreachable autocompleter as an error, not a success', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({}, false, 500)));
+    const { stdout, result } = await capture(['suggest', 'node', '--json']);
+    expect(JSON.parse(stdout)).toMatchObject({ ok: false, status: 'error', reachable: true, httpStatus: 500 });
+    expect(result.exitCode).toBe(1);
+  });
+
+  it('fetch extracts a page title, readable text and links', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true, status: 200,
+      headers: new Map([['content-type', 'text/html; charset=utf-8']]),
+      text: async () => '<html><head><title>Example &amp; Co</title><script>bad()</script></head><body><h1>Hello</h1><p>World <a href="https://a.example">A</a></p></body></html>',
+    }));
+    const { stdout, result } = await capture(['fetch', 'https://example.com/article', '--json']);
+    const data = JSON.parse(stdout);
+    expect(data).toMatchObject({ ok: true, status: 'ok', title: 'Example & Co', url: 'https://example.com/article' });
+    expect(data.content).toContain('Hello');
+    expect(data.content).toContain('World');
+    expect(data.content).not.toContain('bad()');
+    expect(data.links).toEqual([{ href: 'https://a.example', text: 'A' }]);
+    expect(result.exitCode).toBe(0);
+  });
+
+  it('fetch refuses private/loopback targets unless --allow-local is passed', async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, status: 200, headers: new Map([['content-type', 'text/html']]), text: async () => '<title>x</title>' });
+    vi.stubGlobal('fetch', fetcher);
+    for (const url of ['http://localhost/x', 'http://127.0.0.1/x', 'http://192.168.1.5/x', 'http://10.0.0.1/x', 'file:///etc/passwd', 'https://user:pass@example.com/x']) {
+      const { stdout, result } = await capture(['fetch', url, '--json']);
+      expect(JSON.parse(stdout)).toMatchObject({ ok: false, status: 'error' });
+      expect(result.exitCode).toBe(1);
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+    const allowed = await capture(['fetch', 'http://localhost/x', '--allow-local', '--json']);
+    expect(JSON.parse(allowed.stdout)).toMatchObject({ ok: true });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('fetch reports non-HTML and redirects truthfully', async () => {
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, headers: new Map([['content-type', 'application/pdf']]), text: async () => '' })
+      .mockResolvedValueOnce({ ok: false, status: 302, headers: new Map([['location', 'https://elsewhere.example/']]), text: async () => '' }));
+    const pdf = await capture(['fetch', 'https://example.com/doc.pdf', '--json']);
+    expect(JSON.parse(pdf.stdout)).toMatchObject({ ok: false, status: 'error' });
+    expect(JSON.parse(pdf.stdout).error).toContain('Unsupported content type');
+    expect(pdf.result.exitCode).toBe(1);
+    const redirect = await capture(['fetch', 'https://example.com/go', '--json']);
+    expect(JSON.parse(redirect.stdout)).toMatchObject({ ok: false, status: 'error', httpStatus: 302 });
+    expect(JSON.parse(redirect.stdout).error).toContain('Redirected');
+    expect(redirect.result.exitCode).toBe(1);
+  });
+
+  it('news, images and videos preset their category on the same search path', async () => {
+    const fetcher = vi.fn().mockResolvedValue(jsonResponse({ results: [] }));
+    vi.stubGlobal('fetch', fetcher);
+    for (const subcommand of ['news', 'images', 'videos']) {
+      const { stdout, result } = await capture([subcommand, 'topic', '--json']);
+      expect(JSON.parse(stdout)).toMatchObject({ ok: true, status: 'empty' });
+      expect(new URL(fetcher.mock.calls.at(-1)[0]).searchParams.get('categories')).toBe(subcommand);
+      expect(new URL(fetcher.mock.calls.at(-1)[0]).searchParams.get('q')).toBe('topic');
+      expect(result.exitCode).toBe(0);
+    }
   });
 });

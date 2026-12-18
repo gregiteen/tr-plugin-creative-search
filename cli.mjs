@@ -1,7 +1,9 @@
 /** Creative Search owner CLI, invoked as `total-recall csearch <command>`. */
 import { spawnSync } from 'node:child_process';
+import { lookup } from 'node:dns/promises';
 import path from 'node:path';
 import { loadConfig, run as configure, configuredEngines } from './config.mjs';
+import { listSources, resolveSourceId, searchSource, searchSources } from './sources.mjs';
 
 const STOP_WORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'by', 'with',
@@ -22,13 +24,20 @@ const PROBES = [
   { categories: 'it', query: 'programming', label: 'Development' },
   { categories: 'images', query: 'nature', label: 'Images' },
 ];
-const COMMANDS = ['query', 'categories', 'deep', 'remember', 'stats', 'health', 'engines', 'config'];
+const COMMANDS = ['query', 'categories', 'deep', 'remember', 'stats', 'health', 'engines', 'config', 'answers', 'suggest', 'fetch', 'news', 'images', 'videos', 'sources', 'source', 'search'];
 const USAGE = `Creative Search — Total Recall Plugin
 
 Usage: total-recall csearch <subcommand> [args] [--json]
   query [--categories <cats>] <terms>  Search via the configured SearXNG instance
+  search [--sources a,b] [--limit N] <terms>  Fan out across free sources and merge
+  source <name> [--limit N] <terms>   Search one named source
+  sources [list|<category>]           List free sources and their categories
+  news|images|videos <terms>          Search one category preset (same validated path)
   categories [list]                   List the instance's configured categories
   categories <cat1,cat2> <terms>       Search specific categories
+  answers <query>                     Instant answers, corrections and suggestions
+  suggest <prefix>                    Instance autocomplete suggestions
+  fetch <url> [--allow-local]         Read a result page and extract its text
   deep <topic>                       Return a cited report including follow-ups
   remember <terms>                   Search and explicitly save through TR memory
   stats                              Probe engine performance and failures
@@ -59,12 +68,26 @@ function finish(data, json, render, exitCode = data.ok === false ? 1 : 0) {
   return { data, exitCode };
 }
 
-function parseOptions(args, allowCategories = false) {
-  const parsed = { json: false, terms: [] };
+function parseOptions(args, allowCategories = false, allowOptions = []) {
+  const parsed = { json: false, terms: [], allowLocal: false };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--') { parsed.terms.push(...args.slice(i + 1)); break; }
     if (arg === '--json') { parsed.json = true; continue; }
+    if (allowOptions.includes('--allow-local') && arg === '--allow-local') { parsed.allowLocal = true; continue; }
+    if (allowOptions.includes('--sources') && (arg === '--sources' || arg.startsWith('--sources='))) {
+      const value = arg === '--sources' ? args[++i] : arg.slice('--sources='.length);
+      if (!value?.trim() || value.startsWith('-')) throw new Error('--sources requires a comma-separated list');
+      parsed.sources = value.split(',').map(item => item.trim()).filter(Boolean);
+      if (!parsed.sources.length) throw new Error('--sources requires a comma-separated list');
+      continue;
+    }
+    if (allowOptions.includes('--limit') && (arg === '--limit' || arg.startsWith('--limit='))) {
+      const value = arg === '--limit' ? args[++i] : arg.slice('--limit='.length);
+      if (!value || !/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 50) throw new Error('--limit must be an integer 1..50');
+      parsed.limit = Number(value);
+      continue;
+    }
     if (allowCategories && (arg === '--categories' || arg.startsWith('--categories='))) {
       const value = arg === '--categories' ? args[++i] : arg.slice('--categories='.length);
       if (!value?.trim() || value.startsWith('-')) throw new Error('--categories requires a comma-separated value');
@@ -96,7 +119,7 @@ async function engineSelection(config) {
 }
 
 /** A clean empty response differs from an empty response with engine failures. */
-export async function searchSearXNG(query, { categories, lang, limit, config, selection } = {}) {
+export async function searchSearXNG(query, { categories, lang, limit, config, selection, includeExtras = false } = {}) {
   const cfg = config || await loadConfig();
   if (!cfg.searxngUrl) throw new Error('Configure your search instance in Creative Search settings or shared Auth');
   const selectedQuery = await (selection ?? engineSelection(cfg)) + query;
@@ -118,10 +141,98 @@ export async function searchSearXNG(query, { categories, lang, limit, config, se
   }
   const results = data.results.slice(0, limit ?? cfg.maxResults);
   const observation = { reachable: true, results, count: results.length, engines: observedEngines(results), unresponsive };
+  if (includeExtras) {
+    const stringList = value => Array.isArray(value) ? value.filter(item => typeof item === 'string' && item.trim()) : [];
+    observation.answers = stringList(data.answers);
+    observation.corrections = stringList(data.corrections);
+    observation.suggestions = stringList(data.suggestions);
+    observation.infoboxes = Array.isArray(data.infoboxes) ? data.infoboxes.filter(item => item && typeof item === 'object' && typeof item.infobox === 'string') : [];
+  }
   // JSON does not enumerate successful engines with zero hits. Fail conservatively;
   // do not assert that all configured engines failed merely from a no-hit response.
   if (!results.length && unresponsive.length) throw fail(`No results returned; engines reported failures: ${engineErrors(unresponsive)}`, observation);
   return { ok: true, status: unresponsive.length ? 'degraded' : results.length ? 'ok' : 'empty', ...observation };
+}
+
+/** Autocomplete suggestions from the configured instance. */
+export async function autocomplete(prefix, { config } = {}) {
+  const cfg = config || await loadConfig();
+  if (!cfg.searxngUrl) throw new Error('Configure your search instance in Creative Search settings or shared Auth');
+  const params = new URLSearchParams({ q: prefix });
+  const response = await fetch(`${cfg.searxngUrl}/autocompleter?${params}`, { signal: AbortSignal.timeout(cfg.timeoutMs) });
+  if (!response.ok) throw fail(`SearXNG autocompleter returned HTTP ${response.status}`, { reachable: true, httpStatus: response.status });
+  let data;
+  try { data = await response.json(); }
+  catch { throw fail('SearXNG autocompleter did not return valid JSON', { reachable: true }); }
+  // Documented shapes: `[prefix, results]` for the OpenSearch-style response, a
+  // plain JSON array with `X-Requested-With: XMLHttpRequest`, and instances that
+  // append extra suggestion groups after the prefix. Collect every string group.
+  const stringsFrom = value => Array.isArray(value) ? value.filter(item => typeof item === 'string').map(item => item.trim()).filter(Boolean) : [];
+  let raw = null;
+  if (Array.isArray(data)) {
+    if (data.length >= 2 && Array.isArray(data[1])) {
+      // [prefix, results, ...extraGroups]
+      raw = data.slice(1).flatMap(item => Array.isArray(item) ? stringsFrom(item) : typeof item === 'string' ? [item.trim()] : []).filter(Boolean);
+    } else if (data.every(item => typeof item === 'string')) {
+      raw = stringsFrom(data); // plain result array (X-Requested-With: XMLHttpRequest)
+    } else {
+      raw = data.flatMap(item => Array.isArray(item) ? stringsFrom(item) : typeof item === 'string' ? [item.trim()] : []).filter(Boolean);
+    }
+  } else if (Array.isArray(data?.suggestions)) raw = stringsFrom(data.suggestions);
+  if (!Array.isArray(raw)) throw fail('Invalid autocompleter response', { reachable: true });
+  const suggestions = [...new Set(raw)];
+  return { ok: true, status: suggestions.length ? 'ok' : 'empty', reachable: true, query: prefix, suggestions, count: suggestions.length };
+}
+
+const PRIVATE_HOST = /^(localhost|.*\.local|.*\.internal)$/i;
+function isPrivateAddress(address) {
+  if (typeof address !== 'string') return false;
+  const v4 = address.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  const lower = address.toLowerCase();
+  return lower === '::1' || lower === '::' || lower.startsWith('fe80:') || lower.startsWith('fc') || lower.startsWith('fd');
+}
+
+/** Read a result page and extract its readable text. Bounded, SSRF-safe. */
+export async function fetchPage(rawUrl, { config, allowLocal = false, maxBytes = 512000 } = {}) {
+  let url;
+  try { url = new URL(rawUrl); }
+  catch { throw fail('fetch requires an absolute http(s) URL'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw fail('fetch allows only http(s) URLs without credentials');
+  const host = url.hostname;
+  if (!allowLocal) {
+    if (PRIVATE_HOST.test(host)) throw fail('Refusing to fetch a private/loopback host; pass --allow-local to allow it');
+    if (/^[\d.]+$/.test(host) || host.includes(':')) {
+      if (isPrivateAddress(host)) throw fail('Refusing to fetch a private address; pass --allow-local to allow it');
+    } else {
+      let resolved = [];
+      try { resolved = await lookup(host, { all: true }); } catch { throw fail(`Could not resolve host ${host}`); }
+      if (resolved.some(entry => isPrivateAddress(entry.address))) throw fail('Refusing to fetch a host that resolves to a private address; pass --allow-local to allow it');
+    }
+  }
+  const cfg = config || {};
+  const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(cfg.timeoutMs || 15000), headers: { accept: 'text/html,application/xhtml+xml,text/plain;q=0.8' } });
+  if (response.status >= 300 && response.status < 400) {
+    const location = response.headers.get('location');
+    return { ok: false, status: 'error', reachable: true, httpStatus: response.status, url: url.href, error: `Redirected to ${location || 'another location'}; fetch that URL directly` };
+  }
+  if (!response.ok) throw fail(`Page returned HTTP ${response.status}`, { reachable: true, httpStatus: response.status });
+  const type = String(response.headers.get('content-type') || '').toLowerCase();
+  if (type && !type.includes('html') && !type.includes('text/plain') && !type.includes('xml')) throw fail(`Unsupported content type: ${type.split(';')[0]}`, { reachable: true, httpStatus: response.status });
+  const text = (await response.text()).slice(0, maxBytes);
+  const decode = value => value.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+  const title = decode((text.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').replace(/\s+/g, ' ').trim());
+  const readable = text
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<\/(p|div|h[1-6]|li|tr|section|article|br)>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .split('\n').map(line => decode(line).replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+  const links = [...text.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)]
+    .map(match => ({ href: decode(match[1]), text: decode(match[2].replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim() }))
+    .filter(link => link.href).slice(0, 50);
+  return { ok: true, status: readable ? 'ok' : 'empty', reachable: true, url: url.href, title, content: readable.slice(0, maxBytes), length: text.length, truncated: text.length >= maxBytes, links };
 }
 
 async function probe(query, options) {
@@ -198,11 +309,20 @@ export async function run(argv) {
   try {
     if (!COMMANDS.includes(subcommand)) throw new Error(`Unknown subcommand: ${subcommand}`);
     if (subcommand === 'config') return await configure([argv[0], argv[1], argv[2], ...args]);
-    const parsed = parseOptions(args, subcommand === 'query');
+    const allowOptions = subcommand === 'search' ? ['--sources', '--limit']
+      : ['source', 'query', 'categories', 'news', 'images', 'videos'].includes(subcommand) ? ['--limit']
+        : subcommand === 'fetch' ? ['--allow-local'] : [];
+    const parsed = parseOptions(args, subcommand === 'query', allowOptions);
     let query = parsed.terms.join(' ').trim();
-    if (['query', 'deep', 'remember'].includes(subcommand) && !query) throw new Error(`Usage: total-recall csearch ${subcommand} <terms> [--json]`);
+    if (subcommand === 'search' && !query) throw new Error('Usage: total-recall csearch search [--sources a,b] [--limit N] <terms> [--json]');
+    if (subcommand === 'source' && (parsed.terms.length < 2 || !parsed.terms.slice(1).join(' ').trim())) throw new Error('Usage: total-recall csearch source <name> <terms> [--limit N] [--json]');
+    if (['query', 'deep', 'remember', 'answers', 'suggest', 'fetch'].includes(subcommand) && !query) throw new Error(`Usage: total-recall csearch ${subcommand} <${subcommand === 'fetch' ? 'url' : subcommand === 'suggest' ? 'prefix' : 'terms'}> [--json]`);
     if (['health', 'stats', 'engines'].includes(subcommand) && query) throw new Error(`${subcommand} does not accept search terms`);
     let categories = parsed.categories;
+    if (['news', 'images', 'videos'].includes(subcommand)) {
+      if (!query) throw new Error(`Usage: total-recall csearch ${subcommand} <terms> [--json]`);
+      categories = subcommand;
+    }
     if (subcommand === 'categories' && parsed.terms.length && parsed.terms[0] !== 'list') {
       categories = parsed.terms[0];
       query = parsed.terms.slice(1).join(' ').trim();
@@ -212,6 +332,71 @@ export async function run(argv) {
     categories ??= cfg.categories.join(',');
 
     switch (subcommand) {
+      case 'sources': {
+        const all = listSources();
+        const wanted = parsed.terms[0]?.toLowerCase();
+        const category = wanted && wanted !== 'list' ? wanted : null;
+        const sources = category ? all.filter(source => source.categories.includes(category)) : all;
+        const data = { ok: true, status: sources.length ? 'ok' : 'empty', count: sources.length, categories: [...new Set(all.flatMap(source => source.categories))].sort(), sources };
+        return finish(data, json, () => {
+          console.log('\n Creative Search — Free Sources\n');
+          for (const source of sources) console.log(`  ${source.id.padEnd(16)} ${source.categories.join(', ')} — ${source.label}${source.kind === 'searxng-bang' ? ` (${source.bang})` : ''}`);
+          console.log(`\n  Categories: ${data.categories.join(', ')}`);
+        });
+      }
+      case 'source': {
+        const [name, ...rest] = parsed.terms;
+        const q = rest.join(' ').trim();
+        const searchFn = (text, opts) => searchSearXNG(text, { limit: opts.limit, config: cfg });
+        const data = await searchSource(name, q, { limit: parsed.limit ?? 10, searchFn });
+        return finish(data, json, data => {
+          console.log(`\n ${data.label} — "${q}" (${data.status})\n`);
+          if (data.error) console.error(`  ${data.error}`);
+          for (const [i, r] of (data.results || []).entries()) console.log(`  ${i + 1}. ${r.title}\n     ${r.url}${r.snippet ? `\n     ${r.snippet.slice(0, 200)}` : ''}`);
+        });
+      }
+      case 'search': {
+        const searchFn = (text, opts) => searchSearXNG(text, { limit: opts.limit, config: cfg });
+        const data = await searchSources(parsed.sources, query, { limit: parsed.limit ?? 10, searchFn });
+        return finish(data, json, data => {
+          console.log(`\n Creative Search — "${data.query}" across ${data.sources.length} sources (${data.status})\n`);
+          for (const outcome of data.outcomes) console.log(`  ${outcome.source}: ${outcome.ok ? `${outcome.count} results` : `ERROR ${outcome.error}`}`);
+          console.log('');
+          data.results.forEach((r, i) => console.log(`  ${i + 1}. ${r.title} [${(r.sources || [r.source]).join(', ')}]\n     ${r.url}`));
+          if (!data.ok) console.error(data.error);
+        });
+      }
+      case 'answers': {
+        const data = { query, categories, ...await searchSearXNG(query, { categories, config: cfg, limit: cfg.maxResults, includeExtras: true }) };
+        return finish(data, json, data => {
+          console.log(`\n Creative Search — answers for "${data.query}"\n`);
+          if (data.answers?.length) { console.log('Answers:'); data.answers.forEach(answer => console.log(`  ${answer}`)); }
+          if (data.corrections?.length) { console.log('Corrections:'); data.corrections.forEach(item => console.log(`  ${item}`)); }
+          if (data.suggestions?.length) { console.log('Suggestions:'); data.suggestions.forEach(item => console.log(`  ${item}`)); }
+          if (data.infoboxes?.length) { console.log('Infoboxes:'); data.infoboxes.forEach(box => console.log(`  ${box.infobox}`)); }
+          if (!data.answers?.length && !data.corrections?.length && !data.suggestions?.length && !data.infoboxes?.length) console.log('No instant answers, corrections or suggestions found.');
+        });
+      }
+      case 'suggest': {
+        const data = await autocomplete(query, { config: cfg });
+        return finish(data, json, data => {
+          if (!data.count) console.log(`No suggestions for "${data.query}".`);
+          else data.suggestions.forEach(item => console.log(`  ${item}`));
+        });
+      }
+      case 'fetch': {
+        const data = await fetchPage(query, { config: cfg, allowLocal: parsed.allowLocal });
+        return finish(data, json, data => {
+          console.log(`\n ${data.title || data.url}\n ${data.url}\n`);
+          console.log((data.content || '').slice(0, 2000));
+        });
+      }
+      case 'news':
+      case 'images':
+      case 'videos': {
+        const data = { query, categories, ...await searchSearXNG(query, { categories, config: cfg, limit: parsed.limit ?? (subcommand === 'news' ? Math.min(cfg.maxResults, 25) : cfg.maxResults) }) };
+        return finish(data, json, printSearch);
+      }
       case 'query':
       case 'categories': {
         if (subcommand === 'categories' && (!parsed.terms.length || parsed.terms[0] === 'list')) {
@@ -222,7 +407,7 @@ export async function run(argv) {
             available.categories.forEach(category => console.log(`  ${category}`));
           });
         }
-        const data = { query, categories, ...await searchSearXNG(query, { categories, config: cfg, limit: subcommand === 'categories' ? 25 : cfg.maxResults }) };
+        const data = { query, categories, ...await searchSearXNG(query, { categories, config: cfg, limit: parsed.limit ?? (subcommand === 'categories' ? 25 : cfg.maxResults) }) };
         return finish(data, json, printSearch);
       }
       case 'health': {

@@ -129,3 +129,42 @@ Installed host: `csearch health --json`, `csearch query --json`, `csearch catego
 ## Lifecycle closure — 2026-12-18
 
 Project moved from `docs/projects/in-progress` to `docs/projects/completed`; `total-recall project-manager plan` reports `state: complete`, 30/30 tasks, 0 verification gaps. Deploy: required — origin/main pushed and pulled on the cloud checkout; scheduled health unchanged (per-node).
+
+## Phase 5 audit — new search capabilities (2026-12-18, project reopened)
+
+Web research before change (official SearXNG docs and source):
+
+- [Search API](https://docs.searxng.org/dev/search_api.html): `/` and `/search` (GET/POST), `format=json|csv|rss` only when enabled in `search.formats` (else 403); parameters `q`, `categories`, `language`, `pageno`, `time_range`, `safesearch`, `theme`. No related-search endpoint exists.
+- [webutils `get_json_response`](https://gitea.zaclys.com/zaclys/searxng/raw/branch/master/searx/webutils.py): JSON body keys are `query, number_of_results, results, answers, corrections, infoboxes, suggestions, unresponsive_engines`. `unresponsive_engines` is `[engine, translated_error]` pairs.
+- [webapp `/autocompleter`](https://gitea.zaclys.com/zaclys/searxng/raw/commit/0245e82bd24fce9a0fe5194dcac9241e8d0efdc7/searx/webapp.py): GET/POST `q`; returns a plain JSON array when `X-Requested-With: XMLHttpRequest`, otherwise `[prefix, results]` with `application/x-suggestions+json`; backend comes from `search.autocomplete` and the `search.autocomplete_min` threshold; empty when autocomplete is off.
+- [Settings `search:`](https://docs.searxng.org/admin/settings/settings_search.html): `autocomplete` backend enum, `formats` list, `safe_search` 0/1/2.
+- [Search syntax](https://docs.searxng.org/user/search-syntax.html): `!engine`/`!category` bangs, `:lang`, `!!` external bangs.
+- Live instance probe: `/search?format=json` returns the documented keys (all four extras empty in samples); `/autocompleter?q=node+js` responds 200 with an empty list because no autocomplete backend is configured on this instance.
+
+Design decisions from the audit: expose the documented extras without changing existing command envelopes; add `answers`, `suggest` (autocomplete), `fetch` (SSRF-safe page reader), and category presets `news`, `images`, `videos`; do not invent `related`.
+
+### Universal free-source research (2026-12-18)
+
+Live probe of the configured SearXNG instance `/config`: **261 engines** already configured, including arXiv (`!arx`), PubMed (`!pub`), Wikipedia (`!wp`), GitHub (`!gh`), Stack Overflow (`!st`), Hacker News (`!hn`), Google Scholar (`!gos`), Semantic Scholar (`!se`), OpenAlex (`!oa`), Crossref (`!cr`), PyPI (`!pypi`), Docker Hub (`!dh`), crates.io (`!crates`), npm, Open Library (disabled), Goodreads (`!good`), Europe PMC, plus 33 categories (general, science, news, images, videos, it, q&a, repos, packages, scientific publications, …). The instance therefore already covers "search any source" through bangs.
+
+Direct free APIs verified reachable from this host with no key (200) and their documented contracts:
+
+| Source | Endpoint | Contract |
+|---|---|---|
+| arXiv | `http://export.arxiv.org/api/query?search_query=all:<q>&max_results=N` | Atom XML `<entry>`: title, id, summary, published, author |
+| OpenAlex | `https://api.openalex.org/works?search=<q>&per-page=N` | JSON `results[]`: display_name, doi, publication_year, cited_by_count; shared no-key daily budget notice ([API reference](https://developers.openalex.org/guides/searching)) |
+| Semantic Scholar | `https://api.semanticscholar.org/graph/v1/paper/search?query=<q>&limit=N&fields=title,url,abstract,year,authors,venue` | JSON `data[]`, `total`; **429 without a key** on this host — honest degraded error; optional `SEMANTIC_SCHOLAR_API_KEY` ([API docs](https://api.semanticscholar.org/api-docs/)) |
+| Hacker News (Algolia) | `https://hn.algolia.com/api/v1/search?query=<q>&hitsPerPage=N` | JSON `hits[]`: title/url/objectID/points/num_comments |
+| GitHub | `https://api.github.com/search/repositories?q=<q>&per_page=N` | JSON `items[]`: full_name, html_url, description, stargazers_count (unauthenticated rate limits) |
+| Wikipedia | `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=<q>&format=json&srlimit=N` | JSON `query.search[]`: title, snippet, pageid |
+| PubMed (NCBI) | `esearch.fcgi` + `esummary.fcgi` with `retmode=json` | id list → summaries: title, uid, pubdate, journal |
+| Open Library | `https://openlibrary.org/search.json?q=<q>&limit=N` | JSON `docs[]`: title, key, author_name, first_publish_year |
+| Crossref | `https://api.crossref.org/works?query=<q>&rows=N` | JSON `message.items[]`: title, URL, DOI, issued, author |
+| Stack Exchange | `https://api.stackexchange.com/2.3/search/advanced?...&site=stackoverflow` | JSON `items[]`: title, link, score, answer_count, tags |
+| Europe PMC | `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=<q>&format=json` | JSON `resultList.result[]`: title, pmid, abstractText, journalTitle |
+| npm | `https://registry.npmjs.org/-/v1/search?text=<q>&size=N` | JSON `objects[]`: package.name, version, description, links.npm |
+| PyPI | `https://pypi.org/pypi/<name>/json` | package lookup by exact name (no search API; SearXNG `!pypi` covers discovery) |
+
+Decisions: `sources.mjs` owns a registry of API adapters + SearXNG-bang fallbacks; `csearch sources` lists them; `csearch source <name> <query>` runs one; `csearch search <query> [--sources a,b]` fans out, keeps per-source outcomes and merges duplicate URLs. No paid API is required; Semantic Scholar reports its 429 honestly and accepts an optional key via Auth/env.
+
+

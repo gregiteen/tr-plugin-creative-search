@@ -79,3 +79,17 @@ Deploy: required — source commits pushed to `origin/main` and pulled on the cl
 ## Infallibility hardening — 2026-12-18
 
 Every `csearch` operation, including all `config` subcommands, must honor the shared `--json` contract and reject malformed input before writing. Configuration values are typed by the declared setting schema (not by JavaScript coercion of the entered text), so a numeric-looking string setting remains a string and booleans accept only `true`/`false`. `config set <key>` echoes only the setting it wrote. Deep-research follow-up queries exclude words already present in the query so repeated terms do not skew results.
+
+## Universal free-source search — 2026-12-18
+
+The plugin must answer "search anything, any source, free by default" for an agent:
+
+- `csearch sources [list|<category>]` lists every source the plugin can reach, with categories and whether it needs a key.
+- `csearch source <name> <terms>` searches one named source.
+- `csearch search <terms> [--sources a,b] [--limit N]` fans out across several sources, keeps each source's outcome (ok / empty / error with reason), merges duplicate URLs with their source list, and reports honest degraded/error states.
+- Free key-free API adapters: arXiv, OpenAlex, Semantic Scholar (429 reported honestly; optional `SEMANTIC_SCHOLAR_API_KEY`), Hacker News, GitHub, Wikipedia, PubMed, Open Library, Crossref, Stack Exchange, Europe PMC, npm, PyPI.
+- SearXNG-bang sources for everything else on the configured instance (Google Scholar `!gos`, PyPI `!pypi`, npm `!npm`, crates.io `!crates`, Docker Hub `!dh`, Goodreads `!good`, Reddit `!reddit`), since the instance already carries 261 engines across 33 categories.
+- Plus: `answers` (SearXNG answers/corrections/suggestions/infoboxes), `suggest` (instance autocompleter), `fetch` (SSRF-safe page reader), and category presets `news`, `images`, `videos`.
+- No paid API is required. If the operator later wants paid providers (e.g. Tavily/Exa/Brave), they plug in through Auth with an explicit provider adapter; the plugin reports missing credentials as unavailable.
+
+`Deploy: required` — the universal source layer, `answers`, `suggest`, `fetch` and presets are implemented and locally verified (sources 20 / categories 12 live; arXiv 3 results; fan-out 9 merged results); commit, push and cloud sync complete the deployment.
