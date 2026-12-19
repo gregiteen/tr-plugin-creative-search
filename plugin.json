@@ -131,7 +131,8 @@
         "effect": "read",
         "timeoutMs": 180000
       }
-    ]
+    ],
+    "answers_help": true
   },
   "compile": {
     "generator": "./generator.mjs",

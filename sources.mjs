@@ -205,6 +205,81 @@ export const API_ADAPTERS = {
   },
 };
 
+/**
+ * Paid providers, keyed from Auth (never from a hardcoded settings value).
+ * The key is read from the auth plugin's secrets store (owner helper), env is
+ * only a fallback for a standalone run. A missing key is reported as an honest
+ * "unavailable" error, never silently skipped.
+ */
+async function loadAuthKey(...names) {
+  for (const name of names) {
+    if (process.env[name]) return process.env[name];
+  }
+  try {
+    const host = process.env.TR_PACKAGE_ROOT;
+    const runtime = host
+      ? await import(new URL(`file://${host}/src/core/plugin-runtime.mjs`).href)
+      : await import('total-recall-brain/src/core/plugin-runtime.mjs');
+    const store = await runtime.loadPluginModule('auth', 'secrets-store');
+    const { hostSecretsBrainDir } = await runtime.loadPluginModule('auth', 'host-secrets-store');
+    const brain = hostSecretsBrainDir();
+    for (const name of names) {
+      const result = await store.getSecret(brain, name, { actor: 'creative-search-plugin', action: 'use' });
+      if (result?.found && typeof result.value === 'string' && result.value.trim()) return result.value.trim();
+    }
+  } catch { /* Auth unavailable: honest error below */ }
+  return null;
+}
+
+export const PAID_ADAPTERS = {
+  brave: {
+    label: 'Brave Search', categories: ['general', 'web', 'tech'], description: 'Brave Search API (paid; key from Auth BRAVE_SEARCH_API_KEY)', keys: ['BRAVE_SEARCH_API_KEY', 'brave_api_key'],
+    async search(query, { limit = 10, fetchImpl = fetch } = {}) {
+      const key = await loadAuthKey(...this.keys);
+      if (!key) throw new Error('Brave Search key not in Auth (BRAVE_SEARCH_API_KEY)');
+      const res = await fetchImpl(`https://api.search.brave.com/res/v1/web/search?q=${encodeURIComponent(query)}&count=${Math.min(limit, 20)}`, {
+        signal: AbortSignal.timeout(12000), headers: { accept: 'application/json', 'X-Subscription-Token': key, 'user-agent': UA },
+      });
+      if (!res.ok) { const error = new Error(`HTTP ${res.status}`); error.status = res.status; throw error; }
+      const data = await res.json();
+      const results = (data.web?.results || []).slice(0, limit).map(r => ({ title: r.title || 'Untitled', url: r.url || '', snippet: stripTags(r.description || '').slice(0, 300), source: 'brave', meta: { age: r.age, site: r.meta_url?.hostname } }));
+      return { results, total: results.length };
+    },
+  },
+  exa: {
+    label: 'Exa Search', categories: ['general', 'web', 'tech'], description: 'Exa Search API (paid; key from Auth exa_api_key)', keys: ['exa_api_key', 'EXA_API_KEY'],
+    async search(query, { limit = 10, fetchImpl = fetch } = {}) {
+      const key = await loadAuthKey(...this.keys);
+      if (!key) throw new Error('Exa key not in Auth (exa_api_key)');
+      const res = await fetchImpl('https://api.exa.ai/search', {
+        method: 'POST', signal: AbortSignal.timeout(15000),
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'user-agent': UA },
+        body: JSON.stringify({ query, numResults: Math.min(limit, 20), type: 'auto' }),
+      });
+      if (!res.ok) { const error = new Error(`HTTP ${res.status}`); error.status = res.status; throw error; }
+      const data = await res.json();
+      const results = (data.results || []).slice(0, limit).map(r => ({ title: r.title || 'Untitled', url: r.url || '', snippet: stripTags(r.text || r.highlights?.join(' ') || '').slice(0, 300), source: 'exa', meta: { publishedDate: r.publishedDate, author: r.author } }));
+      return { results, total: results.length };
+    },
+  },
+  tavily: {
+    label: 'Tavily Search', categories: ['general', 'web', 'tech'], description: 'Tavily Search API (paid; key from Auth tavily_api_key)', keys: ['tavily_api_key', 'TAVILY_API_KEY'],
+    async search(query, { limit = 10, fetchImpl = fetch } = {}) {
+      const key = await loadAuthKey(...this.keys);
+      if (!key) throw new Error('Tavily key not in Auth (tavily_api_key)');
+      const res = await fetchImpl('https://api.tavily.com/search', {
+        method: 'POST', signal: AbortSignal.timeout(15000),
+        headers: { 'content-type': 'application/json', 'user-agent': UA },
+        body: JSON.stringify({ api_key: key, query, max_results: Math.min(limit, 20), include_answer: false }),
+      });
+      if (!res.ok) { const error = new Error(`HTTP ${res.status}`); error.status = res.status; throw error; }
+      const data = await res.json();
+      const results = (data.results || []).slice(0, limit).map(r => ({ title: r.title || 'Untitled', url: r.url || '', snippet: stripTags(r.content || '').slice(0, 300), source: 'tavily', meta: { score: r.score } }));
+      return { results, total: results.length };
+    },
+  },
+};
+
 /** SearXNG engine bangs for sources that have no free JSON API of their own. */
 export const BANG_ADAPTERS = {
   googlescholar: { label: 'Google Scholar', categories: ['science', 'academic'], bang: '!gos', description: 'Google Scholar via the SearXNG instance' },
@@ -220,46 +295,56 @@ const BANG_ALIASES = { 'google-scholar': 'googlescholar', 'semantic-scholar': 's
 
 export function resolveSourceId(name) {
   const key = String(name || '').toLowerCase().replace(/\s+/g, '');
-  if (API_ADAPTERS[name] || BANG_ADAPTERS[name]) return name;
+  if (API_ADAPTERS[name] || PAID_ADAPTERS[name] || BANG_ADAPTERS[name]) return name;
   if (BANG_ALIASES[key] && (API_ADAPTERS[BANG_ALIASES[key]] || BANG_ADAPTERS[BANG_ALIASES[key]])) return BANG_ALIASES[key];
   if (API_ADAPTERS[key]) return key;
+  if (PAID_ADAPTERS[key]) return key;
   if (BANG_ADAPTERS[key]) return key;
   return null;
 }
 
 export function listSources() {
   const api = Object.entries(API_ADAPTERS).map(([id, s]) => ({ id, label: s.label, categories: s.categories, description: s.description, kind: 'api', needsKey: false }));
+  const paid = Object.entries(PAID_ADAPTERS).map(([id, s]) => ({ id, label: s.label, categories: s.categories, description: s.description, kind: 'paid-api', needsKey: true }));
   const bang = Object.entries(BANG_ADAPTERS).map(([id, s]) => ({ id, label: s.label, categories: s.categories, description: s.description, kind: 'searxng-bang', bang: s.bang }));
-  return [...api, ...bang];
+  return [...api, ...paid, ...bang];
 }
+
+export const QUICK_SOURCE_IDS = ['brave', 'github', 'npm', 'stackexchange'];
 
 export function defaultSourceIds(category) {
   const all = listSources();
   if (category) return all.filter(s => s.categories.includes(category)).map(s => s.id);
-  return ['arxiv', 'openalex', 'hackernews', 'github', 'wikipedia', 'crossref', 'stackexchange', 'europepmc', 'openlibrary', 'npm'];
+  // General-web first (Brave, Auth-keyed), then the strongest key-free sources. Fast and relevant
+  // without fanning out to 13 slow endpoints for a simple query.
+  return ['brave', 'github', 'npm', 'stackexchange', 'wikipedia', 'hackernews', 'arxiv', 'crossref'];
 }
 
 /**
  * Run one named source. Returns a normalized envelope; a source error is a
  * worst-case `ok:false, status:'error'` result reported per source, never hidden.
  */
-export async function searchSource(id, query, { limit = 10, fetchImpl = fetch, searchFn } = {}) {
+export async function searchSource(id, query, { limit = 10, fetchImpl = fetch, searchFn, timeoutMs = 0 } = {}) {
   const source = resolveSourceId(id);
   if (!source) throw Object.assign(new Error(`Unknown source: ${id}. Run total-recall csearch sources to list sources.`), { unknownSource: true });
   const started = Date.now();
+  const withTimeout = (promise) => timeoutMs > 0
+    ? Promise.race([promise, new Promise((_, reject) => { const t = setTimeout(() => reject(Object.assign(new Error(`timed out after ${timeoutMs}ms`), { timeout: true })), timeoutMs); t.unref?.(); const done = () => clearTimeout(t); promise.then(done, done); })])
+    : promise;
   try {
-    if (API_ADAPTERS[source]) {
-      const data = await API_ADAPTERS[source].search(query, { limit, fetchImpl });
+    if (API_ADAPTERS[source] || PAID_ADAPTERS[source]) {
+      const adapter = API_ADAPTERS[source] || PAID_ADAPTERS[source];
+      const data = await withTimeout(adapter.search(query, { limit, fetchImpl }));
       const results = (data.results || []).slice(0, limit);
-      return { source, label: API_ADAPTERS[source].label, ok: true, status: results.length ? 'ok' : 'empty', count: results.length, total: data.total ?? results.length, results, ms: Date.now() - started };
+      return { source, label: adapter.label, ok: true, status: results.length ? 'ok' : 'empty', count: results.length, total: data.total ?? results.length, results, ms: Date.now() - started };
     }
     if (!searchFn) throw new Error('SearXNG host not available for bang sources');
     const bang = BANG_ADAPTERS[source];
-    const data = await searchFn(`${bang.bang} ${query}`, { limit });
+    const data = await withTimeout(searchFn(`${bang.bang} ${query}`, { limit }));
     const results = (data.results || []).map(result => ({ title: result.title || 'Untitled', url: result.url || '', snippet: typeof result.content === 'string' ? result.content.slice(0, 300) : '', source, meta: { engine: result.engine } })).slice(0, limit);
     return { source, label: bang.label, ok: true, status: results.length ? 'ok' : 'empty', count: results.length, total: results.length, results, ms: Date.now() - started };
   } catch (error) {
-    return { source, label: (API_ADAPTERS[source] || BANG_ADAPTERS[source]).label, ok: false, status: 'error', error: error.message, httpStatus: error.status, count: 0, results: [], ms: Date.now() - started };
+    return { source, label: (API_ADAPTERS[source] || PAID_ADAPTERS[source] || BANG_ADAPTERS[source]).label, ok: false, status: 'error', error: error.message, httpStatus: error.status, count: 0, results: [], ms: Date.now() - started };
   }
 }
 
@@ -271,7 +356,7 @@ export async function searchSources(ids, query, options = {}) {
   const sources = (ids?.length ? ids : defaultSourceIds()).map(resolveSourceId).filter(Boolean);
   if (!sources.length) throw new Error('No known sources selected. Run total-recall csearch sources to list sources.');
   const started = Date.now();
-  const outcomes = await Promise.all(sources.map(id => searchSource(id, query, options)));
+  const outcomes = await Promise.all(sources.map(id => searchSource(id, query, { timeoutMs: 8000, ...options })));
   const seen = new Map();
   for (const outcome of outcomes) {
     for (const result of outcome.results || []) {
@@ -280,7 +365,15 @@ export async function searchSources(ids, query, options = {}) {
       seen.set(key, { ...result, sources: [outcome.source] });
     }
   }
-  const results = [...seen.values()].slice(0, options.limit ? Math.max(options.limit * 2, 25) : 50);
+  // Normalize for agent synthesis: decode HTML entities in text fields and attach a stable rank
+  // (source order + score) so the calling model can cite [S1].. without re-parsing.
+  const clean = (value) => typeof value === 'string' ? decode(value) : value;
+  const ranked = [...seen.values()].map((result, index) => ({
+    ...result,
+    title: clean(result.title), snippet: clean(result.snippet),
+    rank: index + 1,
+  }));
+  const results = ranked.slice(0, options.limit ? Math.max(options.limit * 2, 25) : 50);
   const failed = outcomes.filter(outcome => !outcome.ok);
   const ok = outcomes.some(outcome => outcome.ok);
   return {

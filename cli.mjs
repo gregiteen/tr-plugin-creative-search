@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import path from 'node:path';
 import { loadConfig, run as configure, configuredEngines } from './config.mjs';
-import { listSources, resolveSourceId, searchSource, searchSources } from './sources.mjs';
+import { listSources, resolveSourceId, searchSource, searchSources, QUICK_SOURCE_IDS } from './sources.mjs';
 
 const STOP_WORDS = new Set([
   'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'by', 'with',
@@ -29,7 +29,7 @@ const USAGE = `Creative Search — Total Recall Plugin
 
 Usage: total-recall csearch <subcommand> [args] [--json]
   query [--categories <cats>] <terms>  Search via the configured SearXNG instance
-  search [--sources a,b] [--limit N] <terms>  Fan out across free sources and merge
+  search [--sources a,b] [--limit N] [--quick] [--timeout MS] <terms>  Fan out across sources in parallel and merge (--quick: brave+github+npm+stackexchange)
   source <name> [--limit N] <terms>   Search one named source
   sources [list|<category>]           List free sources and their categories
   news|images|videos <terms>          Search one category preset (same validated path)
@@ -88,6 +88,13 @@ function parseOptions(args, allowCategories = false, allowOptions = []) {
       parsed.limit = Number(value);
       continue;
     }
+    if (allowOptions.includes('--quick') && arg === '--quick') { parsed.quick = true; continue; }
+    if (allowOptions.includes('--timeout') && (arg === '--timeout' || arg.startsWith('--timeout='))) {
+      const value = arg === '--timeout' ? args[++i] : arg.slice('--timeout='.length);
+      if (!value || !/^\d+$/.test(value) || Number(value) < 100 || Number(value) > 60000) throw new Error('--timeout must be an integer 100..60000 (ms)');
+      parsed.timeout = Number(value);
+      continue;
+    }
     if (allowCategories && (arg === '--categories' || arg.startsWith('--categories='))) {
       const value = arg === '--categories' ? args[++i] : arg.slice('--categories='.length);
       if (!value?.trim() || value.startsWith('-')) throw new Error('--categories requires a comma-separated value');
@@ -106,6 +113,7 @@ function observedEngines(results) {
     .filter(engine => typeof engine === 'string' && engine))];
 }
 
+const decodeEntities = value => String(value ?? '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#0?39;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
 const engineName = entry => Array.isArray(entry) ? entry[0] : entry;
 const engineErrors = entries => entries.map(entry => Array.isArray(entry) ? `${entry[0]}: ${entry[1]}` : entry).join('; ');
 
@@ -309,7 +317,8 @@ export async function run(argv) {
   try {
     if (!COMMANDS.includes(subcommand)) throw new Error(`Unknown subcommand: ${subcommand}`);
     if (subcommand === 'config') return await configure([argv[0], argv[1], argv[2], ...args]);
-    const allowOptions = subcommand === 'search' ? ['--sources', '--limit']
+    const allowOptions = subcommand === 'search' ? ['--sources', '--limit', '--quick', '--timeout']
+      : subcommand === 'deep' ? ['--sources', '--limit', '--quick', '--timeout']
       : ['source', 'query', 'categories', 'news', 'images', 'videos'].includes(subcommand) ? ['--limit']
         : subcommand === 'fetch' ? ['--allow-local'] : [];
     const parsed = parseOptions(args, subcommand === 'query', allowOptions);
@@ -357,7 +366,8 @@ export async function run(argv) {
       }
       case 'search': {
         const searchFn = (text, opts) => searchSearXNG(text, { limit: opts.limit, config: cfg });
-        const data = await searchSources(parsed.sources, query, { limit: parsed.limit ?? 10, searchFn });
+        const ids = parsed.quick ? QUICK_SOURCE_IDS : parsed.sources;
+        const data = await searchSources(ids, query, { limit: parsed.limit ?? (parsed.quick ? 5 : 10), searchFn, ...(parsed.timeout ? { timeoutMs: parsed.timeout } : {}) });
         return finish(data, json, data => {
           console.log(`\n Creative Search — "${data.query}" across ${data.sources.length} sources (${data.status})\n`);
           for (const outcome of data.outcomes) console.log(`  ${outcome.source}: ${outcome.ok ? `${outcome.count} results` : `ERROR ${outcome.error}`}`);
@@ -469,34 +479,73 @@ export async function run(argv) {
         }, exitCode);
       }
       case 'deep': {
-        const probes = [];
+        // Retrieve -> follow up -> rank -> report. The SearXNG category probes run concurrently
+        // (the contract), and an optional source fan-out (--sources / --quick) adds the keyed
+        // general-web providers and the free sources in parallel with them.
         const selection = engineSelection(cfg);
-        for (const category of ['general', 'science', 'news']) probes.push(await probe(query, { categories: category, limit: 10, config: cfg, selection }));
+        const probeCategories = ['general', 'science', 'news'];
+        const [initialProbes, initialFanout] = await Promise.all([
+          Promise.all(probeCategories.map(category => probe(query, { categories: category, limit: 10, config: cfg, selection }))),
+          parsed.quick || parsed.sources?.length
+            ? searchSources(parsed.quick ? QUICK_SOURCE_IDS : parsed.sources, query, { limit: 10, timeoutMs: 8000, searchFn: (text, opts) => searchSearXNG(text, { limit: opts.limit, config: cfg }) })
+            : Promise.resolve(null),
+        ]);
+        const probes = [...initialProbes];
+        const rank = (results) => {
+          const terms = query.toLowerCase().split(/\s+/).filter(t => t.length > 2);
+          const tier = { brave: 3, tavily: 3, exa: 3, github: 2, npm: 2, stackexchange: 2, arxiv: 2, crossref: 2, wikipedia: 1 };
+          return results
+            .map(r => {
+              const text = `${r.title || ''} ${r.snippet || r.content || ''}`.toLowerCase();
+              const overlap = terms.reduce((n, t) => n + (text.includes(t) ? 1 : 0), 0);
+              const weight = Math.max(...(r.sources || [r.source]).map(x => tier[x] || 1));
+              return { ...r, score: overlap * 2 + weight };
+            })
+            .sort((a, b) => b.score - a.score);
+        };
         const seen = new Set();
         const unique = results => results.filter(result => {
           const key = result.url || result.title;
           if (!key || seen.has(key)) return false;
           seen.add(key); return true;
         });
-        const initial = unique(probes.flatMap(result => result.results || [])).slice(0, 10);
+        const initial = unique([
+          ...(initialFanout ? rank(initialFanout.results || []) : []),
+          ...rank(probes.flatMap(result => result.results || []).map(r => ({ ...r, sources: [r.engine || 'searxng'] }))),
+        ]).slice(0, 12);
         const keywords = extractKeywords(
           initial.flatMap(result => [result.title, result.content].filter(text => typeof text === 'string')),
           5,
           query.split(/\s+/).filter(Boolean),
         );
-        const followUps = [];
-        for (const keyword of keywords.slice(0, 3)) {
-          const next = await probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg, selection });
-          probes.push(next); followUps.push(...next.results || []);
-        }
-        const results = [...initial, ...unique(followUps).slice(0, 8)];
+        const [followUpProbes, followUpFanout] = await Promise.all([
+          Promise.all(keywords.slice(0, 3).map(keyword => probe(`${query} ${keyword}`, { categories: 'science,general', limit: 5, config: cfg, selection }))),
+          parsed.quick || parsed.sources?.length
+            ? Promise.all(keywords.slice(0, 3).map(keyword => searchSources(parsed.quick ? QUICK_SOURCE_IDS : parsed.sources, `${query} ${keyword}`, { limit: 5, timeoutMs: 8000, searchFn: (text, opts) => searchSearXNG(text, { limit: opts.limit, config: cfg }) })))
+            : Promise.resolve([]),
+        ]);
+        probes.push(...followUpProbes);
+        const followUps = [
+          ...followUpFanout.flatMap(f => f.results || []),
+          ...followUpProbes.flatMap(result => result.results || []),
+        ];
+        const results = [...initial, ...unique(rank(followUps)).slice(0, 10)];
         const summary = aggregate(probes);
+        const sourcesLine = results.flatMap(r => r.sources || [r.source]).filter(Boolean);
+        const cited = results.slice(0, 8).map((r, i) => {
+          const src = (r.sources || [r.source]).join(', ');
+          const raw = r.snippet ?? r.content ?? '';
+          const snip = raw ? ` — ${String(raw).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#0?39;/g, "'").slice(0, 160)}` : '';
+          return `[S${i + 1}] ${r.title || 'Untitled'} — ${r.url || ''} (${src})${snip}`;
+        });
         const report = [
           `# Deep Research: ${query}`, '', `Status: ${summary.status}`, '',
-          `## Sources Found (${results.length})`,
-          ...results.map(result => `- [${result.title || 'Untitled'}](${result.url || ''}) — ${typeof result.content === 'string' ? result.content.slice(0, 120) : ''}`),
+          `## Evidence for synthesis (${cited.length} sources, ranked; cite [S1].. in your answer)`,
+          ...cited,
+          '', `## Sources Found (${results.length})`,
+          ...results.map((result, i) => `- [S${i + 1}] [${result.title || 'Untitled'}](${result.url || ''}) — ${decodeEntities(typeof result.content === 'string' ? result.content : typeof result.snippet === 'string' ? result.snippet : '').slice(0, 140)}`),
           '', '## Key Terms', keywords.join(', ') || '(none extracted)',
-          '', '## Observed Engines', observedEngines(results).join(', ') || '(none observed)',
+          '', '## Observed Sources', [...new Set(sourcesLine)].join(', ') || '(none)',
           ...probes.filter(result => !result.ok || result.unresponsive?.length).map(result => `\nProbe ${result.categories} / ${result.query}: ${result.error || engineErrors(result.unresponsive)}`),
         ].join('\n');
         return finish({ ...summary, query, results, count: results.length, sources: results.length, keywords, engines: observedEngines(results), report }, json, data => {

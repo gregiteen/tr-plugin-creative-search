@@ -8,7 +8,7 @@
     "ssss": "ssss"
   },
   "devDependencies": {
-    "total-recall-brain": "3.52.32",
+    "total-recall-brain": "3.52.33",
     "vitest": "^4.1.10"
   },
   "license": "MIT",
